@@ -1,4 +1,4 @@
-# 0. Spike здійсненності
+# 0. Здійсненність (spike)
 
 ## Мета
 
@@ -7,8 +7,8 @@
 ## Межі
 
 Входить:
-- Одноразовий скрипт `spike/Spike.cs` (файловий .NET-застосунок з Playwright, поза солюшном) і `spike/Dockerfile` на Playwright-образі: локально і в Actions однаково — `docker build` + `docker run`.
-- `.github/workflows/spike.yml`: ручний запуск (`workflow_dispatch`) і тимчасовий cron на кілька днів.
+- Скрипт `spikes/00-feasibility/Spike.cs` (файловий .NET-застосунок з Playwright, поза солюшном) і `Dockerfile` поруч на Playwright-образі: локально і в Actions однаково — `docker build` + `docker run`. Лишається в репо для повторних перевірок.
+- `.github/workflows/spike-00-feasibility.yml`: ручний запуск (`workflow_dispatch`) і тимчасовий cron на кілька днів; після етапу — лише ручний запуск.
 - Скрипт відкриває `/ua/shutdowns`, розпізнає сторінку WAF, зберігає `DisconSchedule.fact` як фікстуру.
 - Запит `POST /ua/ajax` за адресою зі Secrets у контексті сторінки; у фікстуру — лише структура відповіді (ключі й типи), без значень.
 - Тестовий запис і видалення змінної репозиторію через PAT.
@@ -19,11 +19,11 @@
 
 ## Запуск локально
 
-З кореня репозиторію, Docker Desktop запущений; результати — у `spike-out/`:
+З кореня репозиторію, Docker Desktop запущений; результати — у `spikes/00-feasibility/out/`:
 
 ```powershell
-docker build -t outagewatch-spike spike
-docker run --rm -v "${PWD}/spike-out:/spike/spike-out" outagewatch-spike
+docker build -t outagewatch-spike-00 spikes/00-feasibility
+docker run --rm -v "${PWD}/spikes/00-feasibility/out:/spike/out" outagewatch-spike-00
 ```
 
 Перевірка адреси й змінної — лише з секретами: додати `-e DTEK_ADDRESS_FORM=...`, `-e STATE_PAT=...`, `-e GITHUB_REPOSITORY=<owner>/<repo>`.
@@ -39,14 +39,16 @@ docker run --rm -v "${PWD}/spike-out:/spike/spike-out" outagewatch-spike
 
 - Є фікстури: графік, сторінка WAF (якщо траплялася), структура відповіді за адресою.
 - По кожному ризику з `roadmap.md` записано: підтвердився, відпав чи лишається, з цифрами (частка WAF, затримки cron, тривалість запуску).
-- Після spike нічого не лишається, у такому порядку:
+- У середовищі GitHub після spike нічого не лишається, у такому порядку:
   1. Артефакти завантажено, фікстури перенесено в `tests/`, цифри записано в цей spec.
-  2. Лише потім видалено запуски spike в Actions (з логами й артефактами), `spike/`, `spike.yml`, рядок `spike-out/` у `.gitignore`, локальний кеш збірки (`%TEMP%\dotnet\runfile\Spike-*`).
+  2. Лише потім видалено запуски spike в Actions (з логами й артефактами) і cron із workflow.
   3. Змінної `SPIKE_TEST` у репозиторії немає (скрипт видаляє її сам).
+- Локально прибрано кеш збірки (`%TEMP%\dotnet\runfile\Spike-*`) і `spikes/00-feasibility/out/`; Docker-образи лишаються.
+- Код spike і workflow лишаються в репо (див. «Spikes» у `workflow.md`).
 
 ## Вже зроблено
 
-- Гілка `feature/00-spike`, цей spec, скрипт, Dockerfile, workflow.
+- Гілка `feature/00-feasibility`, цей spec, скрипт, Dockerfile, workflow.
 - Локальний запуск (з домашньої IP, без секретів): `result: ok`. `DisconSchedule` — глобальна змінна сторінки, не властивість `window`; скрипт Incapsula є і на звичайній сторінці.
 - `fact`: ключі `data` / `update` / `today`; дні — unix-час; 12 підчерг × 24 години; значення `yes` / `no` / `first` / `second`. Графіка на завтра може не бути.
 
@@ -54,4 +56,4 @@ docker run --rm -v "${PWD}/spike-out:/spike/spike-out" outagewatch-spike
 
 - Знайти в DevTools браузера, які поля сайт надсилає в `POST /ua/ajax` для пошуку за адресою (назви полів, не значення).
 - Створити fine-grained PAT на цей репо з правом «Variables: write»; додати в Secrets: `STATE_PAT`, адресу (формат — після пункту вище).
-- Запустити `spike.yml` вручну; увімкнути й через кілька днів вимкнути cron.
+- Запустити workflow `spike-00-feasibility` вручну; увімкнути й через кілька днів вимкнути cron.

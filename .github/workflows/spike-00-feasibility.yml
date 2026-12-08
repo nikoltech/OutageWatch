@@ -1,11 +1,11 @@
-# Stage 0 feasibility spike: see context/features/00-spike.md. Deleted when the stage closes.
-name: spike
+# Spike for context/features/00-feasibility.md.
+name: spike-00-feasibility
 
 on:
   workflow_dispatch:
-  # Manual dispatch needs the file on main; until then a push to the spike branch runs it.
+  # Manual dispatch needs the file on main; until then a push to the feature branch runs it.
   push:
-    branches: [feature/00-spike]
+    branches: [feature/00-feasibility]
 
 permissions:
   contents: read
@@ -18,14 +18,14 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Build image
-        run: docker build -t outagewatch-spike spike
+        run: docker build -t outagewatch-spike-00 spikes/00-feasibility
 
       - name: Run spike
         run: >
           docker run --rm
-          -v "$PWD/spike-out:/spike/spike-out"
+          -v "$PWD/spikes/00-feasibility/out:/spike/out"
           -e DTEK_ADDRESS_FORM -e STATE_PAT -e GITHUB_REPOSITORY -e GITHUB_EVENT_NAME
-          outagewatch-spike
+          outagewatch-spike-00
         env:
           DTEK_ADDRESS_FORM: ${{ secrets.DTEK_ADDRESS_FORM }}
           STATE_PAT: ${{ secrets.STATE_PAT }}
@@ -34,13 +34,13 @@ jobs:
         if: always()
         run: |
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-          cat spike-out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+          cat spikes/00-feasibility/out/summary.txt >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: spike-${{ github.run_id }}
-          path: spike-out/
+          name: spike-00-feasibility-${{ github.run_id }}
+          path: spikes/00-feasibility/out/
           retention-days: 7

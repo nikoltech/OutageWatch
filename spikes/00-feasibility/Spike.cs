@@ -1,7 +1,7 @@
 #:package Microsoft.Playwright@1.65.2
 #:property PublishAot=false
 
-// Stage 0 feasibility spike: see context/features/00-spike.md. Deleted when the stage closes.
+// Spike for context/features/00-feasibility.md.
 // Logs and artifacts of a public repo are public: never print or save the address or the sub-queue.
 
 using System.Diagnostics;
@@ -12,7 +12,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 
-var report = new Report("spike-out");
+var report = new Report("out");
 report.Add("start_utc", DateTime.UtcNow.ToString("O"));
 report.Add("event", Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME") ?? "local");
 var clock = Stopwatch.StartNew();
