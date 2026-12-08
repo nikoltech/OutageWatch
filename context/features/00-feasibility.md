@@ -56,6 +56,7 @@ docker run --rm -v "${PWD}/out:/spike/out" outagewatch-spike-00
 
 - Гілка `feature/00-feasibility`, цей spec, скрипт, Dockerfile, workflow.
 - Локальний запуск (з домашньої IP, без секретів): `result: ok`. `DisconSchedule` — глобальна змінна сторінки, не властивість `window`; скрипт Incapsula є і на звичайній сторінці.
+- Перший запуск в Actions (push, без секретів, 2026-12-08): `result: ok`, WAF не заблокував. Тривалість: «Build image» 82 с, «Run spike» 9 с (скрипт 3 с), job 1 хв 50 с.
 - `fact`: ключі `data` / `update` / `today`; дні — unix-час; 12 підчерг × 24 години; значення `yes` / `no` / `first` / `second`. Графіка на завтра може не бути.
 
 ## Від власника
