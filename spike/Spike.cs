@@ -181,7 +181,7 @@ static class RepoVariable
     static StringContent JsonContent(string body) => new(body, Encoding.UTF8, "application/json");
 }
 
-// Collects "key: value" lines and output files; publishes the lines to the console and the Actions run page.
+// Collects "key: value" lines and output files; the workflow copies summary.txt to the Actions run page.
 class Report(string directory)
 {
     static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
@@ -203,7 +203,5 @@ class Report(string directory)
         var text = string.Join('\n', _lines);
         Console.WriteLine(text);
         await SaveAsync("summary.txt", text);
-        if (Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY") is { Length: > 0 } stepSummary)
-            await File.AppendAllTextAsync(stepSummary, $"```\n{text}\n```\n");
     }
 }

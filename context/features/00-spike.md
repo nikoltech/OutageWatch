@@ -7,15 +7,26 @@
 ## Межі
 
 Входить:
-- Одноразовий скрипт `spike/` (файловий .NET-застосунок з Playwright, поза солюшном), що запускається в контейнері на Playwright-образі.
+- Одноразовий скрипт `spike/Spike.cs` (файловий .NET-застосунок з Playwright, поза солюшном) і `spike/Dockerfile` на Playwright-образі: локально і в Actions однаково — `docker build` + `docker run`.
 - `.github/workflows/spike.yml`: ручний запуск (`workflow_dispatch`) і тимчасовий cron на кілька днів.
 - Скрипт відкриває `/ua/shutdowns`, розпізнає сторінку WAF, зберігає `DisconSchedule.fact` як фікстуру.
 - Запит `POST /ua/ajax` за адресою зі Secrets у контексті сторінки; у фікстуру — лише структура відповіді (ключі й типи), без значень.
 - Тестовий запис і видалення змінної репозиторію через PAT.
-- Замір тривалості запуску в Actions: завантаження образу (крок «Initialize containers»), збірка й сам скрипт, загалом job.
+- Замір тривалості запуску в Actions: кроки «Build image» (завантаження базового образу і збірка) і «Run spike», загалом job.
 - Висновок по кожному ризику в «Вже зроблено».
 
 Не входить: Telegram (етап 4), код у `src/`, шифрування стану, розклад 06:00–23:00.
+
+## Запуск локально
+
+З кореня репозиторію, Docker Desktop запущений; результати — у `spike-out/`:
+
+```powershell
+docker build -t outagewatch-spike spike
+docker run --rm -v "${PWD}/spike-out:/spike/spike-out" outagewatch-spike
+```
+
+Перевірка адреси й змінної — лише з секретами: додати `-e DTEK_ADDRESS_FORM=...`, `-e STATE_PAT=...`, `-e GITHUB_REPOSITORY=<owner>/<repo>`.
 
 ## Граничні випадки
 
@@ -35,7 +46,9 @@
 
 ## Вже зроблено
 
-- Гілка `feature/00-spike`, цей spec.
+- Гілка `feature/00-spike`, цей spec, скрипт, Dockerfile, workflow.
+- Локальний запуск (з домашньої IP, без секретів): `result: ok`. `DisconSchedule` — глобальна змінна сторінки, не властивість `window`; скрипт Incapsula є і на звичайній сторінці.
+- `fact`: ключі `data` / `update` / `today`; дні — unix-час; 12 підчерг × 24 години; значення `yes` / `no` / `first` / `second`. Графіка на завтра може не бути.
 
 ## Від власника
 

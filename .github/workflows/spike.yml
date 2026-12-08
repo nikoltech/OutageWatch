@@ -13,17 +13,29 @@ permissions:
 jobs:
   spike:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    # Tag must match the Microsoft.Playwright package version in spike/Spike.cs.
-    container: mcr.microsoft.com/playwright/dotnet:v1.65.2-noble
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
 
+      - name: Build image
+        run: docker build -t outagewatch-spike spike
+
       - name: Run spike
-        run: dotnet run spike/Spike.cs
+        run: >
+          docker run --rm
+          -v "$PWD/spike-out:/spike/spike-out"
+          -e DTEK_ADDRESS_FORM -e STATE_PAT -e GITHUB_REPOSITORY -e GITHUB_EVENT_NAME
+          outagewatch-spike
         env:
           DTEK_ADDRESS_FORM: ${{ secrets.DTEK_ADDRESS_FORM }}
           STATE_PAT: ${{ secrets.STATE_PAT }}
+
+      - name: Publish summary
+        if: always()
+        run: |
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat spike-out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload results
         if: always()
