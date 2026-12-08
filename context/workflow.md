@@ -33,7 +33,7 @@ Spec — один файл на етап чи фічу: `features/NN-<slug>.md`.
 
 Spike — тимчасовий код, що перевіряє припущення фічі до основної реалізації. Назви беруть `NN-<slug>` її spec:
 
-- код і `Dockerfile`: `spikes/NN-<slug>/`; результати — у `spikes/NN-<slug>/out/` (не комітяться);
+- код, `Dockerfile` і `compose.yaml` (локальний запуск однією командою з теки spike: `docker compose run --rm --build spike`): `spikes/NN-<slug>/`; результати — у `spikes/NN-<slug>/out/` (не комітяться);
 - workflow: `.github/workflows/spike-NN-<slug>.yml`, лише з ручним запуском після етапу;
 - образ: `outagewatch-spike-NN`.
 

@@ -19,14 +19,13 @@
 
 ## Запуск локально
 
-З кореня репозиторію, Docker Desktop запущений; результати — у `spikes/00-feasibility/out/`:
+З теки `spikes/00-feasibility`, Docker Desktop запущений; збирає образ, запускає, прибирає контейнер; результати — у `out/`:
 
 ```powershell
-docker build -t outagewatch-spike-00 spikes/00-feasibility
-docker run --rm -v "${PWD}/spikes/00-feasibility/out:/spike/out" outagewatch-spike-00
+docker compose run --rm --build spike
 ```
 
-Перевірка адреси й змінної — лише з секретами: додати `-e DTEK_ADDRESS_FORM=...`, `-e STATE_PAT=...`, `-e GITHUB_REPOSITORY=<owner>/<repo>`.
+Перевірка адреси й змінної — лише з секретами: `DTEK_ADDRESS_FORM`, `STATE_PAT`, `GITHUB_REPOSITORY=<owner>/<repo>` у локальному `.env` поруч із `compose.yaml` (не комітиться).
 
 ## Граничні випадки
 
