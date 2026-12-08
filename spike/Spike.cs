@@ -43,9 +43,9 @@ static class Dtek
         if (factJson is null)
         {
             var html = await page.ContentAsync();
-            var blocked = Regex.IsMatch(html, "incapsula|imperva", RegexOptions.IgnoreCase);
-            report.Add("result", blocked ? "blocked" : "schedule_missing");
-            await report.SaveAsync(blocked ? "waf.html" : "page.html", html);
+            var result = Classify(html);
+            report.Add("result", result);
+            await report.SaveAsync($"{result}.html", html);
             return false;
         }
 
@@ -81,18 +81,25 @@ static class Dtek
     }
 
     // The WAF challenge reloads the page by itself, so wait for the data rather than for a load event.
+    // DisconSchedule is a top-level `let`/`const`, not a window property: refer to it by name.
     static async Task<string?> TryReadFactAsync(IPage page)
     {
         try
         {
-            await page.WaitForFunctionAsync("() => window.DisconSchedule && window.DisconSchedule.fact", null, new() { Timeout = 30_000 });
-            return await page.EvaluateAsync<string>("() => JSON.stringify(window.DisconSchedule.fact)");
+            await page.WaitForFunctionAsync("() => typeof DisconSchedule !== 'undefined' && DisconSchedule.fact", null, new() { Timeout = 30_000 });
+            return await page.EvaluateAsync<string>("() => JSON.stringify(DisconSchedule.fact)");
         }
         catch (Exception e) when (e is TimeoutException or PlaywrightException)
         {
             return null;
         }
     }
+
+    // A normal page also loads an Incapsula script, so the WAF marker counts only when the schedule markup is absent.
+    static string Classify(string html) =>
+        html.Contains("DisconSchedule") ? "schedule_unreadable"
+        : Regex.IsMatch(html, "incapsula|imperva", RegexOptions.IgnoreCase) ? "blocked"
+        : "unexpected_page";
 
     public record FetchResult(int Status, string Body);
 }
