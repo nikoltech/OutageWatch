@@ -1,0 +1,34 @@
+# Stage 0 feasibility spike: see context/features/00-spike.md. Deleted when the stage closes.
+name: spike
+
+on:
+  workflow_dispatch:
+  # Manual dispatch needs the file on main; until then a push to the spike branch runs it.
+  push:
+    branches: [feature/00-spike]
+
+permissions:
+  contents: read
+
+jobs:
+  spike:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Tag must match the Microsoft.Playwright package version in spike/Spike.cs.
+    container: mcr.microsoft.com/playwright/dotnet:v1.65.2-noble
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Run spike
+        run: dotnet run spike/Spike.cs
+        env:
+          DTEK_ADDRESS_FORM: ${{ secrets.DTEK_ADDRESS_FORM }}
+          STATE_PAT: ${{ secrets.STATE_PAT }}
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spike-${{ github.run_id }}
+          path: spike-out/
+          retention-days: 7

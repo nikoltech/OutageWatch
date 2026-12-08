@@ -488,3 +488,6 @@ $RECYCLE.BIN/
 
 # Claude Code personal settings
 .claude/settings.local.json
+
+# stage 0 spike output
+spike-out/
