@@ -25,6 +25,13 @@
 docker compose run --rm --build spike
 ```
 
+Те саме без compose:
+
+```powershell
+docker build -t outagewatch-spike-00 .
+docker run --rm -v "${PWD}/out:/spike/out" outagewatch-spike-00
+```
+
 Перевірка адреси й змінної — лише з секретами: `DTEK_ADDRESS_FORM`, `STATE_PAT`, `GITHUB_REPOSITORY=<owner>/<repo>` у локальному `.env` поруч із `compose.yaml` (не комітиться).
 
 ## Граничні випадки
