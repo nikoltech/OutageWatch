@@ -51,7 +51,7 @@ else
 }
 summary.Add($"elapsed_s: {clock.Elapsed.TotalSeconds:F1}");
 
-summary.Add($"variable_write: {await TryWriteVariableAsync()}");
+summary.Add($"variable: {await TryWriteVariableAsync()}");
 
 var report = string.Join('\n', summary);
 Console.WriteLine(report);
@@ -142,10 +142,11 @@ static async Task<string> TryWriteVariableAsync()
     http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
 
     var body = new JsonObject { ["name"] = "SPIKE_TEST", ["value"] = DateTime.UtcNow.ToString("O") }.ToJsonString();
-    var result = await http.PatchAsync($"repos/{repo}/actions/variables/SPIKE_TEST", Json(body));
-    if (result.StatusCode == HttpStatusCode.NotFound)
-        result = await http.PostAsync($"repos/{repo}/actions/variables", Json(body));
-    return ((int)result.StatusCode).ToString();
+    var written = await http.PatchAsync($"repos/{repo}/actions/variables/SPIKE_TEST", Json(body));
+    if (written.StatusCode == HttpStatusCode.NotFound)
+        written = await http.PostAsync($"repos/{repo}/actions/variables", Json(body));
+    var deleted = await http.DeleteAsync($"repos/{repo}/actions/variables/SPIKE_TEST");
+    return $"write {(int)written.StatusCode}, delete {(int)deleted.StatusCode}";
 
     static StringContent Json(string body) => new(body, Encoding.UTF8, "application/json");
 }
