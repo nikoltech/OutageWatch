@@ -7,6 +7,6 @@ Console app that runs one check and exits. `Program.cs` only wires things up; lo
 - Options: each component gets only its own `IOptions<T>`, never `IConfiguration`; validate on start. Layers: `appsettings.json` → `appsettings.{Environment}.json` → env vars / GitHub Secrets.
 - Exit codes: non-zero only on an unhandled exception; expected failures (WAF, Telegram after retries) exit 0.
 - Logging: no personal data; the address is masked by a logging filter.
-- Docker: when adding a project reference, add its `.csproj` `COPY` line to the Dockerfile restore layer.
+- Docker: build from the repo root with `docker build -f src/OutageWatch.Notifier/Dockerfile -t outagewatch-notifier .`; when adding a project reference, add its `.csproj` `COPY` line to the Dockerfile restore layer.
 
 Full config and resilience rules: `context/configuration.md`.

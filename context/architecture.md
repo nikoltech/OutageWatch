@@ -2,7 +2,7 @@
 
 Загальна картина, потрібна до входу в будь-який шар. Деталі реалізації шару — в його власному `AGENTS.md` (див. «Інструкції шарів»).
 
-## Поточна структура (схема 4.1, за YAGNI)
+## Поточна структура (за YAGNI)
 
 ```
 OutageWatch.slnx
@@ -47,8 +47,7 @@ OutageWatch.slnx
 
 ## Інструкції шарів
 
-- Кожна тека шару або адаптера має власний `AGENTS.md` з деталями, потрібними лише всередині неї. Агент завантажує його тільки коли працює в цій теці.
-- Поруч лежить `CLAUDE.md` з одним рядком `@AGENTS.md`: Claude Code підхоплює вкладені `CLAUDE.md`, а через імпорт отримує той самий вміст. Інші агенти (Codex тощо) читають вкладені `AGENTS.md` напряму.
+- Поруч з `AGENTS.md` шару лежить `CLAUDE.md` з одним рядком `@AGENTS.md`: Claude Code підхоплює вкладені `CLAUDE.md`, а через імпорт отримує той самий вміст. Інші агенти (Codex тощо) читають вкладені `AGENTS.md` напряму.
 - Сюди (в `architecture.md`) — лише те, що потрібно до входу в шар: його роль, межі, контракти назовні. Усе інше — в `AGENTS.md` шару.
 - Новий шар або адаптер створюється разом зі своїми `AGENTS.md` і `CLAUDE.md`, а в цьому файлі додається рядок у «Шари».
 
@@ -56,25 +55,9 @@ OutageWatch.slnx
 
 Відповідають реальним папкам: `OutageWatch.Core.Domain`, `OutageWatch.Core.Application`, `OutageWatch.Notifier.Infrastructure.Dtek` тощо; file-scoped `namespace`. `RootNamespace` не змінюємо.
 
-## Майбутня структура (схема 4.2) — поки не чіпаємо
+## Майбутня структура — поки не чіпаємо
 
-Перехід лише за рішенням власника; потребує оновлення просторів імен (Sync namespaces).
-
-```
-src/
-├─ OutageWatch.Domain
-├─ OutageWatch.Application
-├─ OutageWatch.Infrastructure     один проєкт, теки за адаптерами
-└─ OutageWatch.Notifier           composition root
-tests/
-├─ OutageWatch.Domain.Tests
-├─ OutageWatch.Application.Tests
-└─ OutageWatch.Infrastructure.Tests
-.github/workflows/  ci.yml (build + test), check.yml (розклад)
-docs/adr/, README.md
-```
-
-Окремі проєкти для адаптерів — лише при реальній потребі (наприклад, другий хост без Playwright).
+За потреби Core і Infrastructure розділяються на окремі проєкти `OutageWatch.Domain`, `.Application`, `.Infrastructure` (один, теки за адаптерами) і `.Notifier`, з тестовим проєктом на кожен; workflow `ci.yml` (build + test) і `check.yml` (розклад). Лише за рішенням власника; потребує оновлення просторів імен (Sync namespaces). Окремі проєкти для адаптерів — лише при реальній потребі (наприклад, другий хост без Playwright).
 
 ## ADR (записати на етапі 6)
 

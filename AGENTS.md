@@ -1,45 +1,73 @@
 # AGENTS.md
 
-Guidance for AI coding agents working in this repository.
-
-OutageWatch watches DTEK Odesa outage schedules and sends changes to Telegram, as short run-and-exit jobs on GitHub Actions with Playwright.
+OutageWatch watches DTEK Odesa outage schedules and sends changes to Telegram, as short run-and-exit jobs on GitHub Actions with Playwright. A small single-purpose service: keep solutions simple.
 
 ## Context files
 
-Project context lives in `context/` (Ukrainian). It is split so you load only what the task needs; update the relevant file when a decision changes.
+`context/` is in Ukrainian; layer `AGENTS.md` files, code and commits are in English. When a decision changes, update only the file that owns the fact; don't copy it into others.
 
 Always loaded:
 
 @context/project-overview.md
-@context/current-feature.md
 
 Read when relevant:
 
-- `context/architecture.md` — layer map, dependency rule, what each layer is for, cross-layer contracts, namespaces. Before writing code, choosing a layer, or making a decision that spans layers.
-- `context/configuration.md` — Options, config layers, resilience, exit codes. When working with configuration or making a decision that depends on it.
-- `context/message-format.md` — reference message layout and per-channel rendering. When working on notification text or a channel formatter.
-- `context/research.md` — sources and alternatives already investigated. Only when revisiting a decision about data source, hosting or messenger.
+- `context/features/NN-<slug>.md` — one spec per stage or feature. The active one matches the current branch `feature/NN-<slug>`; read it before any work on that branch. On `main` there is no active spec: ask which one to work on.
+- `context/architecture.md` — layers, dependency rule, cross-layer contracts. Before writing code or deciding where it goes.
+- `context/configuration.md` — source of truth for Options, resilience, exit codes. After it changes, bring code and `.md` files in line.
+- `context/message-format.md` — message layout per channel. For notification text or formatters.
+- `context/research.md` — alternatives already investigated. Only when revisiting source, hosting or messenger.
 
-Each layer and adapter folder has its own `AGENTS.md` with details needed only inside it (see "Інструкції шарів" in `context/architecture.md`); a new layer or adapter gets its own `AGENTS.md` and `CLAUDE.md` with `@AGENTS.md`.
+Each layer folder has its own `AGENTS.md` (see "Інструкції шарів" in `context/architecture.md`). Don't move to the future structure without the owner's decision.
 
-Work goes stage by stage: show each stage to the owner before starting the next; update `context/current-feature.md` when a stage changes.
+## Specs
+
+A spec is written when its stage starts, not ahead of time; future ideas may sit in `context/features/` as drafts. Sections, in Ukrainian:
+
+- `## Мета` — one or two sentences.
+- `## Межі` — "Входить" and "Не входить".
+- `## Граничні випадки` — inputs and failures the code must handle; skip if none.
+- `## Готово, коли` — checkable acceptance criteria.
+- `## Вже зроблено` — progress within this spec only.
+
+No project-wide history file: merged PRs, `git log` and ADRs are the history. A branch edits only its own spec, so parallel branches don't conflict.
+
+## Workflow
+
+1. Branch from `main`: `feature/NN-<slug>`, `fix/<slug>`, `chore/<slug>`. Create the spec on the feature branch if it doesn't exist.
+2. Implement only what the spec's "Входить" lists.
+3. Build and test locally; commit once both pass.
+4. If a problem isn't solved after 2–3 attempts, stop and explain it instead of trying more variants.
+5. Close the stage (below), open a PR to `main`. The owner reviews and merges; don't merge, push to `main` or delete branches yourself.
+
+## Closing a stage
+
+A stage is done when its "Готово, коли" items hold and CI is green, not when the agent says so. Before opening the PR:
+
+1. Update "Вже зроблено" in the spec; drop what turned out wrong.
+2. Update the owning `context/` file for every decision made during the stage; record risks from "Ризики" that were confirmed or ruled out.
+3. Note ADR candidates for stage 6 in `context/architecture.md`.
+
+## Review
+
+When asked to review, check first:
+
+- Privacy: the sub-queue, address or tokens never reach the repo, logs, messages, state, fixtures or test names.
+- State: saved only after a successful send; a rerun after a failure doesn't lose or duplicate a notification.
+- Source failures: a WAF page or unexpected markup gives a result, not a crash or a false "schedule changed".
+- Simplicity: no abstraction the current stage doesn't need.
 
 ## Commands
-
-Targets `net10.0`; solution in XML format (`OutageWatch.slnx`).
 
 ```powershell
 dotnet build OutageWatch.slnx
 dotnet run --project src/OutageWatch.Notifier
 dotnet test --solution OutageWatch.slnx
 dotnet test --solution OutageWatch.slnx --filter-method "*<MethodName>"
-docker build -f src/OutageWatch.Notifier/Dockerfile -t outagewatch-notifier .
 ```
 
-`global.json` switches `dotnet test` to Microsoft.Testing.Platform mode (required for xUnit v3 on .NET 10+ SDK), so use `--solution`/`--project` and xUnit filters (`--filter-class`, `--filter-method`), not the VSTest `FullyQualifiedName~` syntax. Exit code 8 means zero tests ran. `TestResults/` (MTP's default output, created in the working directory) stays local and git-ignored; CI (stage 6) must pass `--results-directory` explicitly and upload it as a workflow artifact.
+`dotnet test` runs on Microsoft.Testing.Platform (`global.json`): use xUnit filters (`--filter-class`, `--filter-method`), not VSTest `FullyQualifiedName~`. Exit code 8 means zero tests ran.
 
-Docker context is the repo root; the Dockerfile restore layer copies each `.csproj` explicitly, so add a `COPY` line when Notifier gets a new project reference.
+## Conventions
 
-## Code and commit conventions
-
-Follow the rules in `.claude/rules/`: `comments.md` (when and how to write code comments; its `paths` frontmatter lists the file types it covers) and `commit-messages.md`. Claude Code loads them automatically; other agents should read them before writing code or commits.
+Code comments and commits follow `.claude/rules/comments.md` and `commit-messages.md` (Claude Code loads them; other agents read them first).
