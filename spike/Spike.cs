@@ -12,141 +12,191 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 
-const string ShutdownsUrl = "https://www.dtek-oem.com.ua/ua/shutdowns";
-
-var outDir = Directory.CreateDirectory("spike-out").FullName;
-var summary = new List<string>
-{
-    $"start_utc: {DateTime.UtcNow:O}",
-    $"event: {Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME") ?? "local"}",
-};
+var report = new Report("spike-out");
+report.Add("start_utc", DateTime.UtcNow.ToString("O"));
+report.Add("event", Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME") ?? "local");
 var clock = Stopwatch.StartNew();
 
 using var playwright = await Playwright.CreateAsync();
 await using var browser = await playwright.Chromium.LaunchAsync();
 var page = await browser.NewPageAsync();
 
-var response = await page.GotoAsync(ShutdownsUrl, new() { WaitUntil = WaitUntilState.DOMContentLoaded, Timeout = 60_000 });
-summary.Add($"http_status: {response?.Status}");
+var scheduleFound = await Dtek.CheckScheduleAsync(page, report);
+if (scheduleFound && Environment.GetEnvironmentVariable("DTEK_ADDRESS_FORM") is { Length: > 0 } addressForm)
+    await Dtek.CheckAddressAsync(page, addressForm, report);
+report.Add("elapsed_s", clock.Elapsed.TotalSeconds.ToString("F1"));
 
-var factJson = await TryReadFactAsync(page);
-if (factJson is null)
+await RepoVariable.CheckAsync(report);
+
+await report.PublishAsync();
+
+static class Dtek
 {
-    var html = await page.ContentAsync();
-    var blocked = Regex.IsMatch(html, "incapsula|imperva", RegexOptions.IgnoreCase);
-    await File.WriteAllTextAsync(Path.Combine(outDir, blocked ? "waf.html" : "page.html"), html);
-    summary.Add($"result: {(blocked ? "blocked" : "schedule_missing")}");
-}
-else
-{
-    var fact = JsonNode.Parse(factJson)!;
-    await File.WriteAllTextAsync(Path.Combine(outDir, "schedule.json"), fact.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
-    summary.Add("result: ok");
-    summary.Add($"update: {fact["update"]}");
-    summary.Add($"days: {(fact["data"] as JsonObject)?.Count}");
+    const string ShutdownsUrl = "https://www.dtek-oem.com.ua/ua/shutdowns";
 
-    var form = Environment.GetEnvironmentVariable("DTEK_ADDRESS_FORM");
-    if (!string.IsNullOrEmpty(form))
-        summary.Add($"address_status: {await SaveAddressShapeAsync(page, form, outDir)}");
-}
-summary.Add($"elapsed_s: {clock.Elapsed.TotalSeconds:F1}");
-
-summary.Add($"variable: {await TryWriteVariableAsync()}");
-
-var report = string.Join('\n', summary);
-Console.WriteLine(report);
-await File.WriteAllTextAsync(Path.Combine(outDir, "summary.txt"), report);
-if (Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY") is { Length: > 0 } stepSummary)
-    await File.AppendAllTextAsync(stepSummary, $"```\n{report}\n```\n");
-
-// The WAF challenge reloads the page by itself, so wait for the data rather than for a load event.
-static async Task<string?> TryReadFactAsync(IPage page)
-{
-    try
+    public static async Task<bool> CheckScheduleAsync(IPage page, Report report)
     {
-        await page.WaitForFunctionAsync("() => window.DisconSchedule && window.DisconSchedule.fact", null, new() { Timeout = 30_000 });
-        return await page.EvaluateAsync<string>("() => JSON.stringify(window.DisconSchedule.fact)");
-    }
-    catch (Exception e) when (e is TimeoutException or PlaywrightException)
-    {
-        return null;
-    }
-}
+        var response = await page.GotoAsync(ShutdownsUrl, new() { WaitUntil = WaitUntilState.DOMContentLoaded, Timeout = 60_000 });
+        report.Add("http_status", response?.Status.ToString());
 
-// The request runs inside the page so it carries the page's cookies and CSRF token.
-static async Task<string> SaveAddressShapeAsync(IPage page, string form, string outDir)
-{
-    var raw = await page.EvaluateAsync<string>("""
-        async body => {
-          const csrf = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-          const r = await fetch('/ua/ajax', {
-            method: 'POST',
-            body,
-            headers: {
-              'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-              'X-Requested-With': 'XMLHttpRequest',
-              'X-CSRF-Token': csrf,
-            },
-          });
-          return r.status + '\n' + await r.text();
+        var factJson = await TryReadFactAsync(page);
+        if (factJson is null)
+        {
+            var html = await page.ContentAsync();
+            var blocked = Regex.IsMatch(html, "incapsula|imperva", RegexOptions.IgnoreCase);
+            report.Add("result", blocked ? "blocked" : "schedule_missing");
+            await report.SaveAsync(blocked ? "waf.html" : "page.html", html);
+            return false;
         }
-        """, form);
-    var status = raw[..raw.IndexOf('\n')];
-    var body = raw[(raw.IndexOf('\n') + 1)..];
 
-    JsonNode? shape;
-    try
-    {
-        shape = Shape(JsonNode.Parse(body));
+        var fact = JsonNode.Parse(factJson)!;
+        report.Add("result", "ok");
+        report.Add("update", fact["update"]?.ToString());
+        report.Add("days", (fact["data"] as JsonObject)?.Count.ToString());
+        await report.SaveJsonAsync("schedule.json", fact);
+        return true;
     }
-    catch (JsonException)
+
+    // The request runs inside the page so it carries the page's cookies and CSRF token.
+    public static async Task CheckAddressAsync(IPage page, string form, Report report)
     {
-        shape = JsonValue.Create($"not json, {body.Length} chars");
+        var response = await page.EvaluateAsync<FetchResult>("""
+            async body => {
+              const csrf = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
+              const r = await fetch('/ua/ajax', {
+                method: 'POST',
+                body,
+                headers: {
+                  'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                  'X-Requested-With': 'XMLHttpRequest',
+                  'X-CSRF-Token': csrf,
+                },
+              });
+              return { Status: r.status, Body: await r.text() };
+            }
+            """, form);
+
+        report.Add("address_status", response.Status.ToString());
+        await report.SaveJsonAsync("address-shape.json", JsonShape.Of(response.Body));
     }
-    await File.WriteAllTextAsync(Path.Combine(outDir, "address-shape.json"), shape?.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) ?? "null");
-    return status;
+
+    // The WAF challenge reloads the page by itself, so wait for the data rather than for a load event.
+    static async Task<string?> TryReadFactAsync(IPage page)
+    {
+        try
+        {
+            await page.WaitForFunctionAsync("() => window.DisconSchedule && window.DisconSchedule.fact", null, new() { Timeout = 30_000 });
+            return await page.EvaluateAsync<string>("() => JSON.stringify(window.DisconSchedule.fact)");
+        }
+        catch (Exception e) when (e is TimeoutException or PlaywrightException)
+        {
+            return null;
+        }
+    }
+
+    public record FetchResult(int Status, string Body);
 }
 
 // Keeps only structure: values become their JSON kind, and keys that are data
 // (house numbers, sub-queue names) collapse into "<key>".
-static JsonNode? Shape(JsonNode? node) => node switch
+static class JsonShape
 {
-    JsonObject obj => ShapeObject(obj),
-    JsonArray array => array.Count == 0 ? new JsonArray() : new JsonArray(Shape(array[0])),
-    JsonValue value => JsonValue.Create(value.GetValueKind().ToString()),
-    _ => null,
-};
-
-static JsonObject ShapeObject(JsonObject obj)
-{
-    var result = new JsonObject();
-    foreach (var (key, value) in obj)
+    public static JsonNode? Of(string json)
     {
-        var name = Regex.IsMatch(key, "^[A-Za-z_][A-Za-z0-9_]*$") ? key : "<key>";
-        if (!result.ContainsKey(name))
-            result[name] = Shape(value);
+        try
+        {
+            return Of(JsonNode.Parse(json));
+        }
+        catch (JsonException)
+        {
+            return JsonValue.Create($"not json, {json.Length} chars");
+        }
     }
-    return result;
+
+    static JsonNode? Of(JsonNode? node) => node switch
+    {
+        JsonObject obj => OfObject(obj),
+        JsonArray array => array.Count == 0 ? new JsonArray() : new JsonArray(Of(array[0])),
+        JsonValue value => JsonValue.Create(value.GetValueKind().ToString()),
+        _ => null,
+    };
+
+    static JsonObject OfObject(JsonObject obj)
+    {
+        var result = new JsonObject();
+        foreach (var (key, value) in obj)
+        {
+            var name = IsFieldName(key) ? key : "<key>";
+            if (!result.ContainsKey(name))
+                result[name] = Of(value);
+        }
+        return result;
+    }
+
+    static bool IsFieldName(string key) => Regex.IsMatch(key, "^[A-Za-z_][A-Za-z0-9_]*$");
 }
 
-static async Task<string> TryWriteVariableAsync()
+// Writes and deletes a throwaway variable: proves the PAT can do both and leaves nothing behind.
+static class RepoVariable
 {
-    var pat = Environment.GetEnvironmentVariable("STATE_PAT");
-    var repo = Environment.GetEnvironmentVariable("GITHUB_REPOSITORY");
-    if (string.IsNullOrEmpty(pat) || string.IsNullOrEmpty(repo))
-        return "skipped";
+    const string Name = "SPIKE_TEST";
 
-    using var http = new HttpClient { BaseAddress = new Uri("https://api.github.com/") };
-    http.DefaultRequestHeaders.Authorization = new("Bearer", pat);
-    http.DefaultRequestHeaders.UserAgent.ParseAdd("OutageWatch-spike");
-    http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+    public static async Task CheckAsync(Report report)
+    {
+        var pat = Environment.GetEnvironmentVariable("STATE_PAT");
+        var repo = Environment.GetEnvironmentVariable("GITHUB_REPOSITORY");
+        if (string.IsNullOrEmpty(pat) || string.IsNullOrEmpty(repo))
+        {
+            report.Add("variable", "skipped");
+            return;
+        }
 
-    var body = new JsonObject { ["name"] = "SPIKE_TEST", ["value"] = DateTime.UtcNow.ToString("O") }.ToJsonString();
-    var written = await http.PatchAsync($"repos/{repo}/actions/variables/SPIKE_TEST", Json(body));
-    if (written.StatusCode == HttpStatusCode.NotFound)
-        written = await http.PostAsync($"repos/{repo}/actions/variables", Json(body));
-    var deleted = await http.DeleteAsync($"repos/{repo}/actions/variables/SPIKE_TEST");
-    return $"write {(int)written.StatusCode}, delete {(int)deleted.StatusCode}";
+        using var github = CreateClient(pat);
+        var body = new JsonObject { ["name"] = Name, ["value"] = DateTime.UtcNow.ToString("O") }.ToJsonString();
 
-    static StringContent Json(string body) => new(body, Encoding.UTF8, "application/json");
+        var written = await github.PatchAsync($"repos/{repo}/actions/variables/{Name}", JsonContent(body));
+        if (written.StatusCode == HttpStatusCode.NotFound)
+            written = await github.PostAsync($"repos/{repo}/actions/variables", JsonContent(body));
+        var deleted = await github.DeleteAsync($"repos/{repo}/actions/variables/{Name}");
+
+        report.Add("variable", $"write {(int)written.StatusCode}, delete {(int)deleted.StatusCode}");
+    }
+
+    static HttpClient CreateClient(string pat)
+    {
+        var client = new HttpClient { BaseAddress = new Uri("https://api.github.com/") };
+        client.DefaultRequestHeaders.Authorization = new("Bearer", pat);
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("OutageWatch-spike");
+        client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+        return client;
+    }
+
+    static StringContent JsonContent(string body) => new(body, Encoding.UTF8, "application/json");
+}
+
+// Collects "key: value" lines and output files; publishes the lines to the console and the Actions run page.
+class Report(string directory)
+{
+    static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
+    readonly List<string> _lines = [];
+
+    public void Add(string key, string? value) => _lines.Add($"{key}: {value}");
+
+    public Task SaveAsync(string fileName, string content)
+    {
+        Directory.CreateDirectory(directory);
+        return File.WriteAllTextAsync(Path.Combine(directory, fileName), content);
+    }
+
+    public Task SaveJsonAsync(string fileName, JsonNode? json) =>
+        SaveAsync(fileName, json?.ToJsonString(Indented) ?? "null");
+
+    public async Task PublishAsync()
+    {
+        var text = string.Join('\n', _lines);
+        Console.WriteLine(text);
+        await SaveAsync("summary.txt", text);
+        if (Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY") is { Length: > 0 } stepSummary)
+            await File.AppendAllTextAsync(stepSummary, $"```\n{text}\n```\n");
+    }
 }
