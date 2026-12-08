@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/OutageWatch.Core/OutageWatch.Core.csproj" />
+    <Project Path="src/OutageWatch.Notifier/OutageWatch.Notifier.csproj" Id="29d06315-22a9-4236-beb5-e5d6a625d1eb" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OutageWatch.Tests/OutageWatch.Tests.csproj" />
+  </Folder>
+</Solution>

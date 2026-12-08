@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "OutageWatch.Notifier": {
+      "commandName": "Project"
+    },
+    "Container (Dockerfile)": {
+      "commandName": "Docker"
+    }
+  }
+}
