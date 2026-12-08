@@ -2,24 +2,27 @@
 
 Guidance for AI coding agents working in this repository.
 
-## Project
+OutageWatch watches DTEK Odesa outage schedules and sends changes to Telegram, as short run-and-exit jobs on GitHub Actions with Playwright.
 
-OutageWatch checks DTEK Odesa outage schedules (one sub-queue) and outages at one address every 15 min, 07:00–23:00 Europe/Kyiv, and sends changes to Telegram. Runs as short "run-and-exit" jobs on GitHub Actions with Playwright (Chromium), because plain HTTP is blocked by Imperva WAF (403).
+## Context files
 
-**Source of truth for decisions, architecture and the work plan: [context/OutageWatch-decisions.md](context/OutageWatch-decisions.md)** (Ukrainian). Read it before non-trivial work; update it when a decision changes. Work goes stage by stage (section 7): show each stage to the owner before starting the next.
+Project context lives in `context/` (Ukrainian). It is split so you load only what the task needs; update the relevant file when a decision changes.
 
-## Structure
+Always loaded:
 
-Section 4.1 of the decisions doc (YAGNI):
+@context/project-overview.md
+@context/current-feature.md
 
-- `src/OutageWatch.Core` — folders `Domain/`, `Application/` (use case + ports); no project or package references, so the compiler guards the boundary.
-- `src/OutageWatch.Notifier` — console app; `Program.cs` composition root + adapters in `Infrastructure/Dtek|Telegram|State`. References only Core. Adapters must not reference each other.
-- `tests/OutageWatch.Tests` — the single test project (xUnit v3), references Core and Notifier.
-- `docs/adr/` — architecture decision records (written at stage 6; topics listed under "ADR" in section 4.2 of the decisions doc).
+Read when relevant:
 
-Folders appear with the first code; projects currently contain no code beyond `Program.cs`. Section 4.2 (separate Domain/Application/Infrastructure projects, 3 test projects) is a future layout — don't move to it unless the owner asks; that move requires syncing namespaces.
+- `context/architecture.md` — layer map, dependency rule, what each layer is for, cross-layer contracts, namespaces. Before writing code, choosing a layer, or making a decision that spans layers.
+- `context/configuration.md` — Options, config layers, resilience, exit codes. When working with configuration or making a decision that depends on it.
+- `context/message-format.md` — reference message layout and per-channel rendering. When working on notification text or a channel formatter.
+- `context/research.md` — sources and alternatives already investigated. Only when revisiting a decision about data source, hosting or messenger.
 
-Namespaces match real folders (e.g. `OutageWatch.Core.Domain`, `OutageWatch.Notifier.Infrastructure.Dtek`), file-scoped. Don't change `RootNamespace`.
+Each layer and adapter folder has its own `AGENTS.md` with details needed only inside it (see "Інструкції шарів" in `context/architecture.md`); a new layer or adapter gets its own `AGENTS.md` and `CLAUDE.md` with `@AGENTS.md`.
+
+Work goes stage by stage: show each stage to the owner before starting the next; update `context/current-feature.md` when a stage changes.
 
 ## Commands
 
@@ -37,21 +40,6 @@ docker build -f src/OutageWatch.Notifier/Dockerfile -t outagewatch-notifier .
 
 Docker context is the repo root; the Dockerfile restore layer copies each `.csproj` explicitly, so add a `COPY` line when Notifier gets a new project reference.
 
-## Key design rules (from the decisions doc)
-
-- Ports in Application: `IScheduleSource` (returns `SourceResult<Snapshot>`: success / WAF-blocked / parse error — a result, not an exception), `IStateStore`, `INotifier`, `IMessageFormatter` (per channel: Telegram HTML, WhatsApp/Viber `~strike~` `*bold*` markup). Orchestrated by `CheckScheduleUseCase`; `HealthPolicy` sends exactly one "source down" and one "recovered" message.
-- State is saved **only after a successful send** (idempotency). Stored AES-GCM-encrypted in GitHub repo variable `STATE` (key `STATE_KEY` in Secrets), written via API with a PAT. No automatic commits of state or images, ever.
-- `SnapshotDiff.Compare` is a pure function; diff at **interval** level (hours `yes/no/first/second` merged into intervals, `first/second` give :30 boundaries), so messages can show "was until 20:00".
-- Host: `Host.CreateApplicationBuilder` + DI; each layer/adapter exposes `AddXxx(config)`; `Program.cs` only calls them. Runs one check and exits — no `host.RunAsync()`; cancellation timeout ~5 min.
-- Options pattern: each component gets only its own `IOptions<T>` (never `IConfiguration`), validated on start. Layers: `appsettings.json` → `appsettings.{Environment}.json` → env vars / GitHub Secrets. Telegram has an `Enabled` flag.
-- Polly retry: 3 attempts with jitter, timeouts, fast exit on WAF page.
-- Exit code non-zero **only** on unhandled exceptions; expected failures (WAF, Telegram failure after retries) exit 0.
-- Bot is one-way: no `/schedule` command, no "Refresh" button; only WhatsApp (`wa.me/?text=`) and Viber (`viber://forward?text=`) forward links.
-
 ## Code and commit conventions
 
 Follow the rules in `.claude/rules/`: `comments.md` (when and how to write code comments; its `paths` frontmatter lists the file types it covers) and `commit-messages.md`. Claude Code loads them automatically; other agents should read them before writing code or commits.
-
-## Privacy (public repo)
-
-Sub-queue, address and bot token live only in env vars (GitHub Secrets / local `.env`, git-ignored). Never put them in code, fixtures, logs, messages, state or images. The address is masked by a logging filter.
