@@ -33,13 +33,16 @@ jobs:
       - name: Publish summary
         if: always()
         run: |
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          cat spikes/00-feasibility/out/summary.txt >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo '```'
+            cat spikes/00-feasibility/out/summary.txt
+            echo
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: spike-00-feasibility-${{ github.run_id }}
           path: spikes/00-feasibility/out/
