@@ -1,0 +1,12 @@
+# Spike for context/features/00-feasibility.md. Run from this folder: docker compose run --rm --build spike
+services:
+  spike:
+    build: .
+    image: outagewatch-spike-00
+    volumes:
+      - ./out:/spike/out
+    # Optional secrets, from the shell or a local .env next to this file.
+    environment:
+      - DTEK_ADDRESS_FORM
+      - STATE_PAT
+      - GITHUB_REPOSITORY

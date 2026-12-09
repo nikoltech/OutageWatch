@@ -1,0 +1,46 @@
+# Spike for context/features/00-feasibility.md.
+name: spike-00-feasibility
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  spike:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build image
+        run: docker build -t outagewatch-spike-00 spikes/00-feasibility
+
+      - name: Run spike
+        run: >
+          docker run --rm
+          -v "$PWD/spikes/00-feasibility/out:/spike/out"
+          -e DTEK_ADDRESS_FORM -e STATE_PAT -e GITHUB_REPOSITORY -e GITHUB_EVENT_NAME
+          outagewatch-spike-00
+        env:
+          DTEK_ADDRESS_FORM: ${{ secrets.DTEK_ADDRESS_FORM }}
+          STATE_PAT: ${{ secrets.STATE_PAT }}
+
+      - name: Publish summary
+        if: always()
+        run: |
+          {
+            echo '```'
+            cat spikes/00-feasibility/out/summary.txt
+            echo
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: spike-00-feasibility-${{ github.run_id }}
+          path: spikes/00-feasibility/out/
+          retention-days: 7
