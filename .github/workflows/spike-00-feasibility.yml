@@ -3,9 +3,6 @@ name: spike-00-feasibility
 
 on:
   workflow_dispatch:
-  # Manual dispatch needs the file on main; until then a push to the feature branch runs it.
-  push:
-    branches: [feature/00-feasibility]
 
 permissions:
   contents: read
