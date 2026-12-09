@@ -1,0 +1,26 @@
+# AGENTS.md
+
+Work on a branch; the owner merges PRs.
+
+## Context files
+
+`context/` is in Ukrainian; `AGENTS.md` files, code and commits are in English. A fact lives in one file; update only that one.
+
+Always read @context/project-overview.md
+
+Read before the named action:
+
+- `context/features/NN-<slug>.md` — spec of the current branch `feature/NN-<slug>`; on `main`, ask which one.
+- `context/workflow.md` — before starting or closing a stage, or reviewing.
+- `context/manual-steps.md` — before a step that needs a human's action or consent.
+- `context/roadmap.md` — before planning stages.
+- `context/decisions.md` — before revisiting a decision.
+- `context/architecture.md` — before writing code.
+- `context/research.md` — before proposing an alternative.
+- `.claude/rules/comments.md` — before writing or editing comments.
+- `.claude/rules/commit-messages.md` — before committing.
+- `.claude/rules/context-files.md` — before creating or editing `AGENTS.md`, `CLAUDE.md`, `context/` or `.claude/`.
+
+Layer folders have their own `AGENTS.md`.
+
+## Commands
