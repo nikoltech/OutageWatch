@@ -16,25 +16,47 @@ var report = new Report("out");
 report.Add("start_utc", DateTime.UtcNow.ToString("O"));
 report.Add("event", Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME") ?? "local");
 var clock = Stopwatch.StartNew();
-
-using var playwright = await Playwright.CreateAsync();
-await using var browser = await playwright.Chromium.LaunchAsync();
-var page = await browser.NewPageAsync();
-
-var scheduleFound = await Dtek.CheckScheduleAsync(page, report);
-if (scheduleFound && Environment.GetEnvironmentVariable("DTEK_ADDRESS_FORM") is { Length: > 0 } addressForm)
-    await Dtek.CheckAddressAsync(page, addressForm, report);
+await Check.RunAsync(report, "dtek", () => Dtek.CheckAsync(report));
 report.Add("elapsed_s", clock.Elapsed.TotalSeconds.ToString("F1"));
 
-await RepoVariable.CheckAsync(report);
+await Check.RunAsync(report, "variable", () => RepoVariable.CheckAsync(report));
 
 await report.PublishAsync();
+
+// A failed check must not lose the report: record it and go on, but fail the run.
+static class Check
+{
+    public static async Task RunAsync(Report report, string name, Func<Task> check)
+    {
+        try
+        {
+            await check();
+        }
+        catch (Exception e)
+        {
+            // Type only: a message may quote the address, and the report is public.
+            report.Add($"{name}_error", e.GetType().Name);
+            Environment.ExitCode = 1;
+        }
+    }
+}
 
 static class Dtek
 {
     const string ShutdownsUrl = "https://www.dtek-oem.com.ua/ua/shutdowns";
 
-    public static async Task<bool> CheckScheduleAsync(IPage page, Report report)
+    public static async Task CheckAsync(Report report)
+    {
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync();
+        var page = await browser.NewPageAsync();
+
+        var scheduleFound = await CheckScheduleAsync(page, report);
+        if (scheduleFound && Environment.GetEnvironmentVariable("DTEK_ADDRESS_FORM") is { Length: > 0 } addressForm)
+            await CheckAddressAsync(page, addressForm, report);
+    }
+
+    static async Task<bool> CheckScheduleAsync(IPage page, Report report)
     {
         var response = await page.GotoAsync(ShutdownsUrl, new() { WaitUntil = WaitUntilState.DOMContentLoaded, Timeout = 60_000 });
         report.Add("http_status", response?.Status.ToString());
@@ -58,7 +80,7 @@ static class Dtek
     }
 
     // The request runs inside the page so it carries the page's cookies and CSRF token.
-    public static async Task CheckAddressAsync(IPage page, string form, Report report)
+    static async Task CheckAddressAsync(IPage page, string form, Report report)
     {
         var response = await page.EvaluateAsync<FetchResult>("""
             async body => {
@@ -101,7 +123,12 @@ static class Dtek
         : Regex.IsMatch(html, "incapsula|imperva", RegexOptions.IgnoreCase) ? "blocked"
         : "unexpected_page";
 
-    public record FetchResult(int Status, string Body);
+    // Playwright fills the result through a parameterless constructor, so no positional record.
+    public record FetchResult
+    {
+        public int Status { get; init; }
+        public string Body { get; init; } = "";
+    }
 }
 
 // Keeps only structure: values become their JSON kind, and keys that are data
