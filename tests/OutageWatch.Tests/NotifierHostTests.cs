@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using OutageWatch.Core.Application;
 using OutageWatch.Notifier;
+using OutageWatch.Notifier.Infrastructure.Telegram;
 
 namespace OutageWatch.Tests;
 
@@ -25,6 +26,42 @@ public class NotifierHostTests
         var options = host.Services.GetRequiredService<IOptions<RunOptions>>().Value;
 
         Assert.Equal(TimeSpan.FromMinutes(5), options.Timeout);
+    }
+
+    [Fact]
+    public void Build_AllowsDisabledTelegramWithoutSecrets()
+    {
+        using var host = NotifierHost.Build(["--Telegram:Enabled=false"]);
+
+        Assert.False(host.Services.GetRequiredService<IOptions<TelegramOptions>>().Value.Enabled);
+    }
+
+    [Fact]
+    public void Build_RejectsEnabledTelegramWithoutBotToken()
+    {
+        var ex = Assert.Throws<OptionsValidationException>(
+            () => NotifierHost.Build(["--Telegram:Enabled=true", "--Telegram:ChatId=chat-value"]));
+
+        var failure = Assert.Single(ex.Failures);
+        Assert.Contains("Telegram:BotToken", failure);
+        Assert.DoesNotContain("chat-value", ex.Message);
+    }
+
+    [Fact]
+    public void Build_RejectsNonPositiveRunTimeout()
+    {
+        var ex = Assert.Throws<OptionsValidationException>(() => NotifierHost.Build(["--Run:Timeout=00:00:00"]));
+
+        Assert.Contains("Run:Timeout", Assert.Single(ex.Failures));
+    }
+
+    [Fact]
+    public void Build_ReportsUnparsableSettingByNameWithoutValue()
+    {
+        var ex = Assert.Throws<OptionsValidationException>(() => NotifierHost.Build(["--Run:Timeout=bad-value"]));
+
+        Assert.Contains("Run:Timeout", ex.Message);
+        Assert.DoesNotContain("bad-value", ex.Message);
     }
 
     [Fact]
