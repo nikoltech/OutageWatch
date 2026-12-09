@@ -1,4 +1,9 @@
 {
+  "permissions": {
+    "deny": [
+      "Read(./.env)"
+    ]
+  },
   "attribution": {
     "commit": "",
     "pr": "",

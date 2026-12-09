@@ -2,6 +2,8 @@
 
 Work on a branch; the owner merges PRs.
 
+Secrets stay in the secret store or a local `.env`; never in the repo, logs, artifacts or messages. What else is private: `project-overview.md`.
+
 ## Context files
 
 A fact lives in one file; update only that one.
@@ -17,12 +19,9 @@ Read before the named action:
 - `context/decisions.md` — before revisiting a decision.
 - `context/architecture.md` — before writing code.
 - `context/research.md` — before proposing an alternative.
+- `.claude/rules/dotnet.md` — before writing .NET code or a Dockerfile.
 - `.claude/rules/comments.md` — before writing or editing comments.
 - `.claude/rules/commit-messages.md` — before committing.
 - `.claude/rules/context-files.md` — before creating or editing `AGENTS.md`, `CLAUDE.md`, `context/` or `.claude/`.
 
 Layer folders have their own `AGENTS.md`.
-
-## Languages
-
-## Commands
