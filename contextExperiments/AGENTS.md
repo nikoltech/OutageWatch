@@ -4,7 +4,7 @@ Work on a branch; the owner merges PRs.
 
 ## Context files
 
-`context/` is in Ukrainian; `AGENTS.md` files, code and commits are in English. A fact lives in one file; update only that one.
+A fact lives in one file; update only that one.
 
 Always read @context/project-overview.md
 
@@ -22,5 +22,7 @@ Read before the named action:
 - `.claude/rules/context-files.md` — before creating or editing `AGENTS.md`, `CLAUDE.md`, `context/` or `.claude/`.
 
 Layer folders have their own `AGENTS.md`.
+
+## Languages
 
 ## Commands
