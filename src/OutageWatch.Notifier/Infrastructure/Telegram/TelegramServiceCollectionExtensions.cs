@@ -8,7 +8,7 @@ public static class TelegramServiceCollectionExtensions
 {
     public static IServiceCollection AddTelegram(this IServiceCollection services, IConfiguration config)
     {
-        services.AddOptions<TelegramOptions>().Bind(config.GetSection(TelegramOptions.SectionName)).ValidateOnStart();
+        services.AddValidatedOptions<TelegramOptions>(config, TelegramOptions.SectionName);
         services.AddSingleton<IValidateOptions<TelegramOptions>, TelegramOptionsValidator>();
         return services;
     }

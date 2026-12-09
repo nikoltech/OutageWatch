@@ -60,8 +60,17 @@ public class NotifierHostTests
     {
         var ex = Assert.Throws<OptionsValidationException>(() => NotifierHost.Build(["--Run:Timeout=bad-value"]));
 
-        Assert.Contains("Run:Timeout", ex.Message);
+        Assert.Contains("Run", ex.Message);
         Assert.DoesNotContain("bad-value", ex.Message);
+    }
+
+    [Fact]
+    public void Build_ReportsUnparsableTelegramFlagBySectionWithoutValue()
+    {
+        var ex = Assert.Throws<OptionsValidationException>(() => NotifierHost.Build(["--Telegram:Enabled=bad-flag"]));
+
+        Assert.Contains("Telegram", ex.Message);
+        Assert.DoesNotContain("bad-flag", ex.Message);
     }
 
     [Fact]

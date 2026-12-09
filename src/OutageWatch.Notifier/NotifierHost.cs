@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
@@ -20,7 +19,7 @@ public static class NotifierHost
             ContentRootPath = AppContext.BaseDirectory,
         });
 
-        builder.Services.AddOptions<RunOptions>().BindConfiguration(RunOptions.SectionName).ValidateOnStart();
+        builder.Services.AddValidatedOptions<RunOptions>(builder.Configuration, RunOptions.SectionName);
         builder.Services.AddSingleton<IValidateOptions<RunOptions>, RunOptionsValidator>();
         builder.Services.AddSingleton<CheckRunner>();
         builder.Services
@@ -31,19 +30,8 @@ public static class NotifierHost
 
         var host = builder.Build();
 
-        try
-        {
-            // the host is never started, so ValidateOnStart does not fire on its own
-            host.Services.GetRequiredService<IStartupValidator>().Validate();
-        }
-        catch (InvalidOperationException ex) when (BindingFailure.Match(ex.Message) is { Success: true } match)
-        {
-            // the binder message quotes the offending value; only the key may reach the log
-            throw new OptionsValidationException(string.Empty, typeof(object), [$"{match.Groups[1].Value} has an invalid value"]);
-        }
-
+        // the host is never started, so ValidateOnStart does not fire on its own
+        host.Services.GetRequiredService<IStartupValidator>().Validate();
         return host;
     }
-
-    private static readonly Regex BindingFailure = new(@"at '([^']+)' to type '[^']*'\.$", RegexOptions.Compiled);
 }
