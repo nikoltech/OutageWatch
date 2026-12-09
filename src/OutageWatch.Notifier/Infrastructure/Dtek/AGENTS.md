@@ -9,4 +9,3 @@
 - Detect the WAF challenge page and return a "blocked" result fast, without retries.
 - Resilience: Polly retry (3 attempts with jitter) and timeouts for transient failures only.
 - Sub-queue and address come from Options (env vars); never hard-code or log them.
-- Tests: the schedule fixture is a real response; the address response sample is made up from the shape, never a real street.
