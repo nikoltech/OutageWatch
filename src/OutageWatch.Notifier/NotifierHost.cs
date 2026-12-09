@@ -22,6 +22,7 @@ public static class NotifierHost
         builder.Services.AddValidatedOptions<RunOptions>(builder.Configuration, RunOptions.SectionName);
         builder.Services.AddSingleton<IValidateOptions<RunOptions>, RunOptionsValidator>();
         builder.Services.AddSingleton<CheckRunner>();
+        builder.Services.AddAdapterResilience();
         builder.Services
             .AddCore()
             .AddDtek(builder.Configuration)
