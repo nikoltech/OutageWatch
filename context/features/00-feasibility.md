@@ -77,7 +77,3 @@ docker run --rm -v "${PWD}/out:/spike/out" outagewatch-spike-00
 Питання з `roadmap.md`:
 - Формат відповіді `POST /ua/ajax` — див. вище.
 - Підчерга за адресою — з тієї ж відповіді (`sub_type_reason` будинку); буває дві, тож як їх обробляти — вирішити на етапі джерела ДТЕК.
-
-## Від власника
-
-- Видалити локально `spikes/00-feasibility/out/`; за бажанням — запуски spike в Actions.

@@ -12,6 +12,7 @@ Read when relevant:
 
 - `context/features/NN-<slug>.md` — spec of the current branch `feature/NN-<slug>`; on `main`, ask which one.
 - `context/workflow.md` — specs, branches, closing a stage, review. Before starting or closing a stage, or reviewing.
+- `context/manual-steps.md` — where a human must act or consent. Before a step that needs one.
 - `context/roadmap.md` — stage plan, risks, open questions. When planning.
 - `context/decisions.md` — decisions taken. Before revisiting hosting, stack, Docker, state or messenger.
 - `context/architecture.md` — layers, dependency rule, contracts. Before writing code.
