@@ -15,10 +15,10 @@ Read before the named action:
 - `context/features/NN-<slug>.md` — spec of the current branch `feature/NN-<slug>`; on `main`, ask which one.
 - `context/workflow.md` — before starting or closing a stage, or reviewing.
 - `context/manual-steps.md` — before a step that needs a human's action or consent.
-- `context/roadmap.md` — before planning stages.
-- `context/decisions.md` — before revisiting a decision.
+- `context/roadmap.md` (if present) — before planning stages.
+- `context/decisions.md` (if present) — before revisiting a decision.
 - `context/architecture.md` — before writing code.
-- `context/research.md` — before proposing an alternative.
+- `context/research.md` (if present) — before proposing an alternative.
 - `.claude/rules/dotnet.md` — before writing .NET code or a Dockerfile.
 - `.claude/rules/comments.md` — before writing or editing comments.
 - `.claude/rules/commit-messages.md` — before committing.
