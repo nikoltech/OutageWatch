@@ -9,13 +9,13 @@
 ## Межі
 
 Входить:
-- Generic Host (`Host.CreateApplicationBuilder`) у `Program.cs`: одна перевірка через `ICheckSchedule` і вихід, без `host.RunAsync()`; токен скасування з таймаутом ~5 хв.
+- Generic Host (`Host.CreateApplicationBuilder`) у `Program.cs`: одна перевірка через `ICheckSchedule` і вихід, без `host.RunAsync()`; токен скасування з таймаутом із `RunOptions`. Хост збирає один метод, який викликають і `Program.cs`, і тести; тести процес не запускають.
 - Методи реєстрації `AddXxx(config)` для Core і кожного адаптера (поки порожні або із заглушками).
-- Options: `appsettings.json`, `appsettings.{Environment}.json`, змінні оточення; валідація на старті.
-- Polly: базова політика повторів (3 спроби з джитером, таймаути) для майбутніх адаптерів.
-- Exit codes за правилами `configuration.md`.
+- Options: `appsettings.json`, `appsettings.{Environment}.json`, змінні оточення; валідація на старті. Клас Options лежить у модулі, що його використовує. У скелеті лише `TelegramOptions { Enabled, BotToken, ChatId }` (токен і чат обов'язкові лише при `Enabled`; у репозиторії `Enabled=false`) і `RunOptions { Timeout }` (за замовчуванням 5 хв).
+- Polly через `Microsoft.Extensions.Resilience`: один іменований pipeline у DI (3 спроби з джитером, таймаут) для майбутніх адаптерів.
+- Exit codes за правилами `configuration.md`: один try/catch навколо запуску в `Program.cs`.
 - `ci.yml` на push і PR: build з `TreatWarningsAsErrors`, test; звіти тестів через `--results-directory` як артефакт.
-- Захист від витоку секретів: перевірка секретів у CI (наприклад, gitleaks), увімкнені secret scanning і push protection у репозиторії.
+- Захист від витоку секретів: gitleaks CLI окремим кроком `ci.yml`, увімкнені secret scanning і push protection у репозиторії.
 - `.claude/settings.json`: заборона читати `.env`; дозвіл на `dotnet build` / `dotnet test`.
 
 Не входить: доменні моделі, Playwright, реальний Telegram, сховище стану, workflow за розкладом.
