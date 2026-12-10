@@ -1,7 +1,7 @@
 # Конфігурація, стійкість, exit codes
 
 - **Рівні:** як у `.claude/rules/dotnet/composition.md`; змінні оточення в Actions — з GitHub Secrets.
-- **ДТЕК:** секція `Dtek`: `AddressForm` (тіло запиту за адресою), `House` (ключ будинку як у базі ДТЕК); обидва обов'язкові, лише з Secrets / `.env`.
+- **ДТЕК:** секція `Dtek`: `AddressForm` (тіло запиту за адресою), `House` (ключ будинку як у базі ДТЕК); обидва обов'язкові, лише з Secrets / `.env`. У змінних оточення й `.env` — `Dtek__AddressForm`, `Dtek__House`; `compose.yaml` читає `.env` у корені.
 - **Telegram:** прапорець `Enabled` (надсилати чи ні).
 - **Стійкість:** спільні значення — 3 спроби з джитером і таймаут спроби — одне розширення `ResiliencePipelineBuilder`. Повторюються лише винятки (мережа, Playwright); `Blocked`, `ScheduleMissing` і `Failed` джерела — без повторів.
 - **Поломки:** повідомлення в Telegram (якщо увімкнено).
