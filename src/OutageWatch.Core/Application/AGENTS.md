@@ -4,7 +4,7 @@ Use case "check → compare → notify" and the ports adapters implement. Refere
 
 ## Ports
 
-- `IScheduleSource` → `SourceResult<Snapshot>`: success / blocked by WAF / parse error. Expected failures are results, never exceptions.
+- `IScheduleSource` → `SourceResult`: `Ok(Snapshot)` / `Blocked` (WAF) / `ScheduleMissing` (no schedule on the page) / `Failed(Reason)`. Expected failures are results, never exceptions; `Reason` is a code without personal data.
 - `IStateStore` — load / save the last `Snapshot` and the failure counter.
 - `INotifier` — send a `Notification` (text + buttons).
 - `IMessageFormatter` — message text for one channel; data (intervals, state) is shared, only rendering differs.
