@@ -10,7 +10,7 @@ public class SnapshotDiffOutagesTests
     {
         var changes = CompareToday(DayOff(FirstDay, 3), DayOff(FirstDay, 3, 6));
 
-        Assert.Equal([new OutageAdded(FirstDay, Off(5, 6))], changes);
+        Assert.Equal([new OutageAdded(Queue, FirstDay, Off(5, 6))], changes);
     }
 
     [Fact]
@@ -18,7 +18,7 @@ public class SnapshotDiffOutagesTests
     {
         var changes = CompareToday(DayOff(FirstDay, 3, 6), DayOff(FirstDay, 3));
 
-        Assert.Equal([new OutageRemoved(FirstDay, Off(5, 6))], changes);
+        Assert.Equal([new OutageRemoved(Queue, FirstDay, Off(5, 6))], changes);
     }
 
     [Fact]
@@ -34,7 +34,7 @@ public class SnapshotDiffOutagesTests
     {
         var changes = CompareToday(DayOff(FirstDay, 3, 4), DayOff(FirstDay, 3, 4, 5));
 
-        Assert.Equal([new OutageChanged(FirstDay, Off(2, 4), Off(2, 5))], changes);
+        Assert.Equal([new OutageChanged(Queue, FirstDay, Off(2, 4), Off(2, 5))], changes);
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public class SnapshotDiffOutagesTests
     {
         var changes = CompareToday(DayOff(FirstDay, 3, 4, 5), DayOff(FirstDay, 3));
 
-        Assert.Equal([new OutageChanged(FirstDay, Off(2, 5), Off(2, 3))], changes);
+        Assert.Equal([new OutageChanged(Queue, FirstDay, Off(2, 5), Off(2, 3))], changes);
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public class SnapshotDiffOutagesTests
     {
         var changes = CompareToday(DayOff(FirstDay, 3, 4), DayOff(FirstDay, 4, 5));
 
-        Assert.Equal([new OutageChanged(FirstDay, Off(2, 4), Off(3, 5))], changes);
+        Assert.Equal([new OutageChanged(Queue, FirstDay, Off(2, 4), Off(3, 5))], changes);
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public class SnapshotDiffOutagesTests
     {
         var changes = CompareToday(DayOff(FirstDay, 3), DayOff(FirstDay, 4));
 
-        Assert.Equal([new OutageRemoved(FirstDay, Off(2, 3)), new OutageAdded(FirstDay, Off(3, 4))], changes);
+        Assert.Equal([new OutageRemoved(Queue, FirstDay, Off(2, 3)), new OutageAdded(Queue, FirstDay, Off(3, 4))], changes);
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public class SnapshotDiffOutagesTests
     {
         var changes = CompareToday(Day(FirstDay, (3, HourSlot.First)), Day(FirstDay, (3, HourSlot.Second)));
 
-        Assert.Equal([new OutageRemoved(FirstDay, Off(2, 2.5)), new OutageAdded(FirstDay, Off(2.5, 3))], changes);
+        Assert.Equal([new OutageRemoved(Queue, FirstDay, Off(2, 2.5)), new OutageAdded(Queue, FirstDay, Off(2.5, 3))], changes);
     }
 
     [Fact]
@@ -76,8 +76,8 @@ public class SnapshotDiffOutagesTests
 
         Assert.Equal(
             [
-                new OutageChanged(FirstDay, Off(2, 6), Off(2, 3)),
-                new OutageChanged(FirstDay, Off(2, 6), Off(5, 6)),
+                new OutageChanged(Queue, FirstDay, Off(2, 6), Off(2, 3)),
+                new OutageChanged(Queue, FirstDay, Off(2, 6), Off(5, 6)),
             ],
             changes);
     }
@@ -87,7 +87,7 @@ public class SnapshotDiffOutagesTests
     {
         var changes = CompareToday(DayOff(FirstDay, 3, 5), DayOff(FirstDay, 2, 3, 4, 5));
 
-        Assert.Equal([new OutageChanged(FirstDay, Off(2, 5), Off(1, 5))], changes);
+        Assert.Equal([new OutageChanged(Queue, FirstDay, Off(2, 5), Off(1, 5))], changes);
     }
 
     [Fact]
@@ -98,7 +98,7 @@ public class SnapshotDiffOutagesTests
 
         var changes = SnapshotDiff.Compare(old, current);
 
-        Assert.Equal([new OutageChanged(SecondDay, Off(0, 1), Off(0, 2))], changes);
+        Assert.Equal([new OutageChanged(Queue, SecondDay, Off(0, 1), Off(0, 2))], changes);
     }
 
     [Fact]
@@ -111,10 +111,10 @@ public class SnapshotDiffOutagesTests
 
         Assert.Equal(
             [
-                new OutageAdded(FirstDay, Off(1, 2)),
-                new OutageRemoved(FirstDay, Off(9, 10)),
-                new OutageAdded(FirstDay, Off(19, 20)),
-                new OutageChanged(SecondDay, Off(2, 3), Off(2, 4)),
+                new OutageAdded(Queue, FirstDay, Off(1, 2)),
+                new OutageRemoved(Queue, FirstDay, Off(9, 10)),
+                new OutageAdded(Queue, FirstDay, Off(19, 20)),
+                new OutageChanged(Queue, SecondDay, Off(2, 3), Off(2, 4)),
             ],
             changes);
     }

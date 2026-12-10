@@ -31,7 +31,7 @@ public class SnapshotDiffDaysTests
 
         var changes = SnapshotDiff.Compare(old, current);
 
-        Assert.Equal([new DayPublished(SecondDay)], changes);
+        Assert.Equal([new DayPublished(Queue, SecondDay)], changes);
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public class SnapshotDiffDaysTests
 
         var changes = SnapshotDiff.Compare(old, current);
 
-        Assert.Equal([new DayWithdrawn(SecondDay)], changes);
+        Assert.Equal([new DayWithdrawn(Queue, SecondDay)], changes);
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public class SnapshotDiffDaysTests
 
         var changes = SnapshotDiff.Compare(withdrawn, returned);
 
-        Assert.Equal([new DayPublished(SecondDay)], changes);
+        Assert.Equal([new DayPublished(Queue, SecondDay)], changes);
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public class SnapshotDiffDaysTests
 
         var changes = SnapshotDiff.Compare(old, current);
 
-        Assert.Equal([new OutageChanged(SecondDay, Off(4, 5), Off(4, 6))], changes);
+        Assert.Equal([new OutageChanged(Queue, SecondDay, Off(4, 5), Off(4, 6))], changes);
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public class SnapshotDiffDaysTests
 
         var changes = SnapshotDiff.Compare(old, current);
 
-        Assert.Equal([new DayPublished(SecondDay)], changes);
+        Assert.Equal([new DayPublished(Queue, SecondDay)], changes);
     }
 
     [Fact]
@@ -95,16 +95,7 @@ public class SnapshotDiffDaysTests
 
         var changes = SnapshotDiff.Compare(old, current);
 
-        Assert.Equal([new DayPublished(FirstDay), new DayWithdrawn(SecondDay)], changes);
-    }
-
-    [Fact]
-    public void Compare_DifferentQueues_ThrowsArgumentException()
-    {
-        var old = SnapshotOf(Day(FirstDay));
-        var current = SnapshotOf(Day(FirstDay), queue: new QueueId("GPV9.8"));
-
-        Assert.Throws<ArgumentException>(() => SnapshotDiff.Compare(old, current));
+        Assert.Equal([new DayPublished(Queue, FirstDay), new DayWithdrawn(Queue, SecondDay)], changes);
     }
 
     [Fact]
@@ -115,6 +106,6 @@ public class SnapshotDiffDaysTests
 
         var changes = SnapshotDiff.Compare(old, current);
 
-        Assert.Equal([new OutageRemoved(FirstDay, Off(0, 1))], changes);
+        Assert.Equal([new OutageRemoved(Queue, FirstDay, Off(0, 1))], changes);
     }
 }

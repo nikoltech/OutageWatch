@@ -59,8 +59,8 @@ public class SnapshotDiffAddressTests
 
         Assert.Equal(
             [
-                new OutageRemoved(FirstDay, Off(2, 3)),
-                new OutageAdded(FirstDay, Off(3, 4)),
+                new OutageRemoved(Queue, FirstDay, Off(2, 3)),
+                new OutageAdded(Queue, FirstDay, Off(3, 4)),
                 new AddressOutageChanged(null, Outage),
             ],
             changes);
