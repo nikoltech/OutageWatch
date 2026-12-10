@@ -21,7 +21,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: 10.0.x
+          global-json-file: global.json
 
       # NuGet audit advisories appear without any change in the code and must not turn a run red
       - name: Build
