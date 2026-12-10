@@ -12,6 +12,7 @@ public class DtekScheduleSourceLiveTests
 
     // asserts only the kind of result and prints nothing: the settings are private
     [Fact(Explicit = true)]
+    [Trait("Browser", "live")]
     public async Task GetAsync_RealSite_ReturnsOk()
     {
         var settings = ReadSettings();

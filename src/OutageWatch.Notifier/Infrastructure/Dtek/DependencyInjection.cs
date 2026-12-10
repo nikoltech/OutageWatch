@@ -27,6 +27,7 @@ public static class DependencyInjection
                 // the telemetry would log attempt results and exception messages, which may quote the address
                 builder.TelemetryListener = null;
             });
+        services.AddSingleton<IPageSetup, SkipHeavyResources>();
         services.AddSingleton<IScheduleSource, DtekScheduleSource>();
         return services;
     }

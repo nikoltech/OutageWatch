@@ -19,4 +19,8 @@ RUN dotnet publish "./tests/OutageWatch.Tests/OutageWatch.Tests.csproj" -c $BUIL
 
 FROM final AS live-test
 COPY --from=test-build /app/tests .
-ENTRYPOINT ["dotnet", "OutageWatch.Tests.dll", "-explicit", "only"]
+ENTRYPOINT ["dotnet", "OutageWatch.Tests.dll", "-explicit", "only", "-trait", "Browser=live"]
+
+FROM final AS offline-test
+COPY --from=test-build /app/tests .
+ENTRYPOINT ["dotnet", "OutageWatch.Tests.dll", "-explicit", "only", "-trait", "Browser=offline"]

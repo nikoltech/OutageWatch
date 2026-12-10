@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <Content Include="Infrastructure\Dtek\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Infrastructure\Dtek\*.html" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

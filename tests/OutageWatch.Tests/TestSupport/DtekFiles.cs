@@ -10,6 +10,8 @@ internal static class DtekFiles
 
     public static string ReadAddress() => Read("address.json");
 
+    public static string ReadPage() => Read("shutdowns.html");
+
     /// <summary>Fact builds a fact JSON whose days hold every given queue with all hours on.</summary>
     public static JsonObject Fact(long today, long[] dayKeys, string[] queues, string update = "10.03.2031 12:00")
     {
