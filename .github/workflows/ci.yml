@@ -11,15 +11,17 @@ env:
   GITLEAKS_VERSION: 8.30.1
 
 jobs:
-  build-test:
+  ci:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-dotnet@v5
         with:
-          global-json-file: global.json
+          dotnet-version: 10.0.x
 
       # NuGet audit advisories appear without any change in the code and must not turn a run red
       - name: Build
@@ -34,7 +36,7 @@ jobs:
           --results-directory TestResults --report-xunit-trx
 
       - name: Upload test results
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: test-results-${{ github.run_id }}
@@ -42,15 +44,8 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-  secrets-scan:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-
-      - name: Install gitleaks
+      - name: Scan for secrets
+        if: ${{ !cancelled() }}
         run: |
           base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
           archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
@@ -58,6 +53,4 @@ jobs:
           curl -sSfLO "${base}/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
           sha256sum --check --ignore-missing "gitleaks_${GITLEAKS_VERSION}_checksums.txt"
           tar -xzf "${archive}" gitleaks
-
-      - name: Scan history
-        run: ./gitleaks git --no-banner --redact --verbose
+          ./gitleaks git --no-banner --redact --verbose
