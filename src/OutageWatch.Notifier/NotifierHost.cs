@@ -24,15 +24,22 @@ public static class NotifierHost
             ValidateOnBuild = true,
         }));
 
-        builder.Services.AddValidatedOptions<RunOptions>(builder.Configuration, RunOptions.SectionName);
-        builder.Services.AddSingleton<IValidateOptions<RunOptions>, RunOptionsValidator>();
-        builder.Services.AddScoped<CheckRunner>();
         builder.Services
+            .AddRun(builder.Configuration)
             .AddCore()
             .AddInfrastructure(builder.Configuration);
 
         var host = builder.Build();
-        ValidateOptions(host);
+        try
+        {
+            ValidateOptions(host);
+        }
+        catch
+        {
+            host.Dispose();
+            throw;
+        }
+
         return host;
     }
 

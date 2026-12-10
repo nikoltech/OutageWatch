@@ -1,12 +1,13 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OutageWatch.Notifier;
 
+IHost? host = null;
 try
 {
-    var host = NotifierHost.Build(args);
-    // IHost declares only IDisposable; the implementation also disposes asynchronously
-    await using var hostLifetime = (IAsyncDisposable)host;
+    host = NotifierHost.Build(args);
     await using var scope = host.Services.CreateAsyncScope();
     await scope.ServiceProvider.GetRequiredService<CheckRunner>().RunAsync();
     return 0;
@@ -18,6 +19,20 @@ catch (OptionsValidationException ex)
 }
 catch (Exception ex)
 {
-    Console.Error.WriteLine($"Run failed: {ex.GetType().Name}");
+    var report = $"Run failed:{Environment.NewLine}{FailureReport.Describe(ex)}";
+    var logger = host?.Services.GetService<ILoggerFactory>()?.CreateLogger("OutageWatch.Notifier");
+    if (logger is null)
+    {
+        Console.Error.WriteLine(report);
+    }
+    else
+    {
+        logger.LogCritical("{Report}", report);
+    }
+
     return 1;
+}
+finally
+{
+    host?.Dispose();
 }

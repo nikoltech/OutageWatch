@@ -9,7 +9,7 @@ namespace OutageWatch.Notifier.Infrastructure;
 public static class InfrastructureServiceCollectionExtensions
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config) => services
-        .AddDtek(config)
+        .AddDtek()
         .AddTelegram(config)
-        .AddState(config);
+        .AddState();
 }
