@@ -6,7 +6,7 @@ using OutageWatch.Notifier.Infrastructure.Telegram;
 
 namespace OutageWatch.Notifier.Infrastructure;
 
-public static class InfrastructureServiceCollectionExtensions
+public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config) => services
         .AddDtek()

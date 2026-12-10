@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 
 namespace OutageWatch.Notifier.Infrastructure.Telegram;
 
-public static class TelegramServiceCollectionExtensions
+public static class DependencyInjection
 {
     public static IServiceCollection AddTelegram(this IServiceCollection services, IConfiguration config)
     {

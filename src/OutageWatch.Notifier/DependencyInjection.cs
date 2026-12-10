@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 
 namespace OutageWatch.Notifier;
 
-public static class RunServiceCollectionExtensions
+public static class DependencyInjection
 {
     public static IServiceCollection AddRun(this IServiceCollection services, IConfiguration config)
     {
