@@ -1,12 +1,15 @@
 using OutageWatch.Notifier.Infrastructure;
 using Polly;
 
-namespace OutageWatch.Tests;
+namespace OutageWatch.Tests.Infrastructure;
 
 public class AdapterResilienceTests
 {
+    private const int Attempts = 3;
+    private const string Result = "ok";
+
     [Fact]
-    public async Task Pipeline_RetriesTransientFailureUntilSuccess()
+    public async Task AddAdapterResilience_TransientFailureBeforeLastAttempt_ReturnsResult()
     {
         var pipeline = CreatePipeline();
         var calls = 0;
@@ -14,18 +17,18 @@ public class AdapterResilienceTests
         var result = await pipeline.ExecuteAsync(async _ =>
         {
             await Task.Yield();
-            if (++calls < 3)
+            if (++calls < Attempts)
                 throw new HttpRequestException();
 
-            return "ok";
+            return Result;
         }, TestContext.Current.CancellationToken);
 
-        Assert.Equal("ok", result);
-        Assert.Equal(3, calls);
+        Assert.Equal(Result, result);
+        Assert.Equal(Attempts, calls);
     }
 
     [Fact]
-    public async Task Pipeline_GivesUpAfterThreeAttempts()
+    public async Task AddAdapterResilience_AlwaysFailing_GivesUpAfterThreeAttempts()
     {
         var pipeline = CreatePipeline();
         var calls = 0;
@@ -37,7 +40,7 @@ public class AdapterResilienceTests
             throw new HttpRequestException();
         }, TestContext.Current.CancellationToken));
 
-        Assert.Equal(3, calls);
+        Assert.Equal(Attempts, calls);
     }
 
     private static ResiliencePipeline CreatePipeline() =>

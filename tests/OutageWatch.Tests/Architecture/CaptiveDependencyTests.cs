@@ -1,12 +1,18 @@
 using Microsoft.Extensions.DependencyInjection;
 using OutageWatch.Notifier.Hosting;
 
-namespace OutageWatch.Tests;
+namespace OutageWatch.Tests.Architecture;
 
+/// <summary>
+/// CaptiveDependencyTests guard the lifetimes of the real composition: without them a singleton holding a
+/// scoped or transient service goes unnoticed, because ValidateScopes misses transients.
+/// </summary>
 public class CaptiveDependencyTests
 {
+    private const string OwnNamespacePrefix = "OutageWatch.";
+
     [Fact]
-    public void Composition_HasNoSingletonDependingOnShorterLivedService()
+    public void Composition_AllSingletons_DoNotDependOnShorterLivedServices()
     {
         var services = NotifierHost.CreateBuilder([]).Services;
 
@@ -14,7 +20,7 @@ public class CaptiveDependencyTests
     }
 
     [Fact]
-    public void Check_AcceptsSingletonDependingOnSingleton()
+    public void FindCaptiveDependencies_SingletonOnSingleton_ReportsNothing()
     {
         ServiceCollection services = new();
         services.AddSingleton<Dependency>();
@@ -24,7 +30,7 @@ public class CaptiveDependencyTests
     }
 
     [Fact]
-    public void Check_ReportsSingletonDependingOnScopedService()
+    public void FindCaptiveDependencies_SingletonOnScoped_ReportsViolation()
     {
         ServiceCollection services = new();
         services.AddScoped<Dependency>();
@@ -37,7 +43,7 @@ public class CaptiveDependencyTests
     }
 
     [Fact]
-    public void Check_ReportsSingletonDependingOnTransientService()
+    public void FindCaptiveDependencies_SingletonOnTransient_ReportsViolation()
     {
         ServiceCollection services = new();
         services.AddTransient<Dependency>();
@@ -47,7 +53,7 @@ public class CaptiveDependencyTests
     }
 
     [Fact]
-    public void Check_ReportsSingletonRegisteredByFactory()
+    public void FindCaptiveDependencies_SingletonRegisteredByFactory_ReportsViolation()
     {
         ServiceCollection services = new();
         services.AddSingleton(_ => new Consumer(new Dependency()));
@@ -84,7 +90,7 @@ public class CaptiveDependencyTests
 
     private static IEnumerable<ServiceDescriptor> OwnSingletons(IServiceCollection services) => services
         .Where(d => d is { Lifetime: ServiceLifetime.Singleton, IsKeyedService: false, ImplementationInstance: null })
-        .Where(d => (d.ImplementationType ?? d.ServiceType).FullName!.StartsWith("OutageWatch."));
+        .Where(d => (d.ImplementationType ?? d.ServiceType).FullName!.StartsWith(OwnNamespacePrefix));
 
     private static IEnumerable<ServiceDescriptor> Registrations(IServiceCollection services, Type type)
     {

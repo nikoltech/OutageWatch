@@ -9,9 +9,12 @@ IHost? host = null;
 try
 {
     host = NotifierHost.Build(args);
+
     await using var scope = host.Services.CreateAsyncScope();
+
     await scope.ServiceProvider.GetRequiredService<CheckRunner>()
         .RunAsync();
+
     return 0;
 }
 catch (OptionsValidationException ex)

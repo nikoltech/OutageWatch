@@ -9,6 +9,10 @@ namespace OutageWatch.Notifier.Hosting;
 
 internal static class NotifierHost
 {
+    /// <summary>Build creates the host and validates its options before returning it.</summary>
+    /// <exception cref="OptionsValidationException">
+    /// A setting is missing or invalid; the failures name settings, never their values.
+    /// </exception>
     public static IHost Build(string[] args)
     {
         var host = CreateBuilder(args).Build();
