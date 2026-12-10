@@ -17,5 +17,14 @@ Match the surrounding code; these hold where it is silent.
 - One that does not: one parameter per line. The subject (`this` parameter, `request`, the id the method is about) stays on the first line; peers of equal weight, parameters with attributes, or a long return type — all start on a new line.
 - LINQ and builder chains of three or more calls: one call per line.
 - Single-expression members are expression-bodied; target-typed `new(...)`; collection expressions `[]`.
-- Steps are separated by a blank line; a one-statement `if` has no braces and a blank line after it.
+- Steps are separated by a blank line; a one-statement `if` without `else` has no braces and a blank line after it.
 - Public members first, private helpers after.
+
+## Readability
+
+Spare the reader's cognitive load: as little to hold in mind as possible, neither cryptic nor boilerplate.
+
+- An abstraction earns its place: a contract between layers, a second implementation, or an I/O boundary tests replace. No pass-through wrappers, single-use interfaces or layers that only forward.
+- Extract a method or variable when it gives the reader a name they need, such as a compound condition or a step of a long method; not to shorten code or for symmetry. Early returns over nesting.
+- Keep what changes together in one place.
+- Concise, not dense: the shorter form while it reads at a glance; when an expression gets dense, name its parts rather than unroll it.
