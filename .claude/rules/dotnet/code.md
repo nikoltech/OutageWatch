@@ -3,7 +3,12 @@ paths:
   - "**/*.cs"
 ---
 
-# C# style
+# C# code
+
+- Contracts: depend on a declaration and its docs, not on the implementation; reading it to understand is fine, but no unconditional casts to undeclared types or reflection into non-public members. If that is not enough: a check with a fallback, a redesign or a question, and the findings go into the spec; never silence the compiler.
+- Namespaces match folders; file-scoped `namespace`.
+
+## Style
 
 Match the surrounding code; these hold where it is silent.
 

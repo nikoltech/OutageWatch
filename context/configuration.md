@@ -1,6 +1,6 @@
 # Конфігурація, стійкість, exit codes
 
-- **Рівні:** як у `.claude/rules/dotnet.md`; змінні оточення в Actions — з GitHub Secrets.
+- **Рівні:** як у `.claude/rules/dotnet/composition.md`; змінні оточення в Actions — з GitHub Secrets.
 - **Telegram:** прапорець `Enabled` (надсилати чи ні).
 - **Стійкість:** спільні значення — 3 спроби з джитером і таймаут спроби — одне розширення `ResiliencePipelineBuilder`; швидкий вихід при сторінці WAF.
 - **Поломки:** повідомлення в Telegram (якщо увімкнено).
