@@ -10,12 +10,12 @@
 
 Входить:
 - Моделі (`public`, `OutageWatch.Core.Domain`):
-  - `QueueId` — назва підчерги як у ДТЕК, формат `^GPV\d+\.\d+$`; інакше `ArgumentException`.
+  - `QueueId` — назва підчерги як у ДТЕК, формат `^GPV[0-9]+\.[0-9]+\z`; інакше `ArgumentException`.
   - `HourSlot { Yes, No, First, Second }`: `Yes` — `On`, `No` — `Off`, `First` — без світла перші 30 хв години, `Second` — другі; година `1` — 00:00–01:00.
   - `DaySchedule(DateOnly Date, IReadOnlyList<HourSlot> Hours)` — рівно 24 години.
   - `PowerState { On, Off }`; `Interval(TimeSpan Start, TimeSpan End, PowerState State)` з `Duration`; кінець дня — `24:00`.
   - `AddressOutage(string Type, string Reason, DateTime Start, DateTime? End)` — рядки як у ДТЕК, без тлумачення.
-  - `Snapshot(QueueId Queue, DaySchedule Today, DaySchedule? Tomorrow, AddressOutage? AddressOutage, DateTime UpdatedAt)`; `Tomorrow == null` — «ще не опублікований».
+  - `Snapshot(QueueId Queue, DaySchedule Today, DaySchedule? Tomorrow, AddressOutage? AddressOutage, DateTime UpdatedAt)`; `Tomorrow == null` — «ще не опублікований»; `Tomorrow.Date` = `Today.Date` + 1 день, інакше `ArgumentException`.
 - Час — київський локальний (`DateOnly`, `TimeSpan`, `DateTime`); часових поясів у Domain немає, «зараз» — параметр.
 - `DaySchedule.Intervals`: суміжні півгодини з однаковим станом склеєні; інтервали покривають 00:00–24:00 без проміжків.
 - `DaySchedule.IntervalAt(TimeSpan time)` — інтервал, що містить момент; «до коли» береться з його `End`, у межах дня (`24:00` — «до кінця дня»).
