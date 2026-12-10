@@ -51,3 +51,4 @@
 ## Вже зроблено
 
 - Гілка `feature/02-domain-diff`, цей spec.
+- Domain (моделі, `Intervals`, `IntervalAt`, `SnapshotDiff.Compare`) і тести в `tests/OutageWatch.Tests/Domain/`; `dotnet build` без попереджень, `dotnet test` зелений локально (99 тестів); CI — після пушу.
