@@ -8,6 +8,7 @@ public class DtekScheduleSourceLiveTests
 {
     private const string AddressFormKey = "Dtek__AddressForm";
     private const string HouseKey = "Dtek__House";
+    private const string NoRetries = "--Resilience:Attempts=1";
 
     // asserts only the kind of result and prints nothing: the settings are private
     [Fact(Explicit = true)]
@@ -15,7 +16,7 @@ public class DtekScheduleSourceLiveTests
     {
         var settings = ReadSettings();
         using var host = NotifierHost.Build(
-            [$"--Dtek:AddressForm={settings[AddressFormKey]}", $"--Dtek:House={settings[HouseKey]}"]);
+            [$"--Dtek:AddressForm={settings[AddressFormKey]}", $"--Dtek:House={settings[HouseKey]}", NoRetries]);
         await using var scope = host.Services.CreateAsyncScope();
         var source = scope.ServiceProvider.GetRequiredService<IScheduleSource>();
 

@@ -6,20 +6,20 @@ public sealed class ResilienceOptions
 {
     public const string SectionName = "Resilience";
 
-    public int Attempts { get; set; } = 3;
+    public int Attempts { get; set; }
 
-    public TimeSpan RetryDelay { get; set; } = TimeSpan.FromSeconds(2);
+    public TimeSpan RetryDelay { get; set; }
 
-    public TimeSpan AttemptTimeout { get; set; } = TimeSpan.FromSeconds(30);
+    public TimeSpan AttemptTimeout { get; set; }
 
     /// <summary>BreakerFailures is the number of failures in a row after which an adapter stops calling until the run ends.</summary>
-    public int BreakerFailures { get; set; } = 3;
+    public int BreakerFailures { get; set; }
 
     /// <summary>MaxRequestsPerRun caps the attempts an adapter makes in one run.</summary>
-    public int MaxRequestsPerRun { get; set; } = 10;
+    public int MaxRequestsPerRun { get; set; }
 
     /// <summary>BlockedPause is the pause between runs after a blocked one; only read here, applied by the scheduling workflow.</summary>
-    public TimeSpan BlockedPause { get; set; } = TimeSpan.FromMinutes(30);
+    public TimeSpan BlockedPause { get; set; }
 }
 
 internal sealed class ResilienceOptionsValidator : IValidateOptions<ResilienceOptions>

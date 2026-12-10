@@ -66,7 +66,7 @@ internal sealed class DtekScheduleSource(
         var page = await browser.NewPageAsync();
         await page.RouteAsync("**/*", SkipHeavyResourcesAsync);
 
-        await page.GotoAsync(ShutdownsUrl, new() { WaitUntil = WaitUntilState.DOMContentLoaded, Timeout = (float)PageTimeout.TotalMilliseconds });
+        await page.GotoAsync(ShutdownsUrl, new() { WaitUntil = WaitUntilState.DOMContentLoaded, Timeout = (float)options.Value.PageTimeout.TotalMilliseconds });
         ct.ThrowIfCancellationRequested();
 
         var fact = await TryReadFactAsync(page);
@@ -81,14 +81,14 @@ internal sealed class DtekScheduleSource(
 
     // the WAF challenge reloads the page by itself, so wait for the data rather than for a load event;
     // DisconSchedule is a top-level binding, not a window property
-    private static async Task<string?> TryReadFactAsync(IPage page)
+    private async Task<string?> TryReadFactAsync(IPage page)
     {
         try
         {
             await page.WaitForFunctionAsync(
                 "() => typeof DisconSchedule !== 'undefined' && DisconSchedule.fact",
                 null,
-                new() { Timeout = (float)FactTimeout.TotalMilliseconds });
+                new() { Timeout = (float)options.Value.FactTimeout.TotalMilliseconds });
 
             return await page.EvaluateAsync<string>("() => JSON.stringify(DisconSchedule.fact)");
         }

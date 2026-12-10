@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using OutageWatch.Core.Application;
 using OutageWatch.Notifier.Configuration;
@@ -13,13 +14,15 @@ public static class DependencyInjection
     {
         services.AddValidatedOptions<DtekOptions>(config, DtekOptions.SectionName);
         services.AddSingleton<IValidateOptions<DtekOptions>, DtekOptionsValidator>();
+        services.TryAddSingleton(TimeProvider.System);
         services.AddResilienceOptions(config);
         services.AddResiliencePipeline(
             DtekScheduleSource.PipelineName,
             (builder, context) =>
             {
                 var options = context.ServiceProvider.GetRequiredService<IOptions<ResilienceOptions>>().Value;
-                builder.AddAdapterResilience(options, DtekScheduleSource.IsTransient);
+                var time = context.ServiceProvider.GetRequiredService<TimeProvider>();
+                builder.AddAdapterResilience(options, time, DtekScheduleSource.IsTransient);
 
                 // the telemetry would log attempt results and exception messages, which may quote the address
                 builder.TelemetryListener = null;

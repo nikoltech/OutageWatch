@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using OutageWatch.Core.Application;
 using OutageWatch.Notifier.Hosting;
 using OutageWatch.Notifier.Infrastructure;
+using OutageWatch.Notifier.Infrastructure.Dtek;
 using OutageWatch.Notifier.Infrastructure.Telegram;
 using OutageWatch.Notifier.Runner;
 
@@ -132,7 +133,7 @@ public class NotifierHostTests
     }
 
     [Fact]
-    public void Build_NoResilienceConfigured_UsesDefaults()
+    public void Build_NothingConfigured_ReadsDefaultsFromAppsettings()
     {
         using var host = BuildWithDtek([]);
 
@@ -143,6 +144,19 @@ public class NotifierHostTests
         Assert.Equal(3, options.BreakerFailures);
         Assert.Equal(10, options.MaxRequestsPerRun);
         Assert.Equal(TimeSpan.FromMinutes(30), options.BlockedPause);
+
+        var dtek = host.Services.GetRequiredService<IOptions<DtekOptions>>().Value;
+        Assert.Equal(TimeSpan.FromSeconds(15), dtek.PageTimeout);
+        Assert.Equal(TimeSpan.FromSeconds(8), dtek.FactTimeout);
+    }
+
+    [Fact]
+    public void Build_DtekTimeoutNotShorterThanAttempt_ReportsSetting()
+    {
+        var ex = Assert.Throws<OptionsValidationException>(
+            () => BuildWithDtek(["--Resilience:AttemptTimeout=00:00:10", "--Dtek:PageTimeout=00:00:10"]));
+
+        Assert.Contains("Dtek:PageTimeout", Assert.Single(ex.Failures));
     }
 
     [Fact]

@@ -12,8 +12,11 @@ internal static class AdapterResilience
 
     public static ResiliencePipelineBuilder AddAdapterResilience(this ResiliencePipelineBuilder builder,
         ResilienceOptions options,
+        TimeProvider timeProvider,
         Predicate<Exception>? shouldRetry = null)
     {
+        builder.TimeProvider = timeProvider;
+
         // Polly rejects a retry strategy with no retries, so one attempt means no strategy
         if (options.Attempts > 1)
         {

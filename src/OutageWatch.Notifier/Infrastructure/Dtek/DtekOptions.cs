@@ -11,9 +11,13 @@ public sealed class DtekOptions
 
     /// <summary>House is the key of the watched house exactly as in DTEK's base.</summary>
     public string? House { get; set; }
+
+    public TimeSpan PageTimeout { get; set; }
+
+    public TimeSpan FactTimeout { get; set; }
 }
 
-internal sealed class DtekOptionsValidator : IValidateOptions<DtekOptions>
+internal sealed class DtekOptionsValidator(IOptions<ResilienceOptions> resilience) : IValidateOptions<DtekOptions>
 {
     public ValidateOptionsResult Validate(string? name, DtekOptions options)
     {
@@ -25,8 +29,19 @@ internal sealed class DtekOptionsValidator : IValidateOptions<DtekOptions>
         if (string.IsNullOrWhiteSpace(options.House))
             failures.Add(Required(nameof(DtekOptions.House)));
 
+        if (!IsWithinAttempt(options.PageTimeout))
+            failures.Add(TimeoutInvalid(nameof(DtekOptions.PageTimeout)));
+
+        if (!IsWithinAttempt(options.FactTimeout))
+            failures.Add(TimeoutInvalid(nameof(DtekOptions.FactTimeout)));
+
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }
+
+    private bool IsWithinAttempt(TimeSpan timeout) => timeout > TimeSpan.Zero && timeout < resilience.Value.AttemptTimeout;
+
+    private static string TimeoutInvalid(string setting) =>
+        $"{DtekOptions.SectionName}:{setting} must be positive and shorter than {ResilienceOptions.SectionName}:{nameof(ResilienceOptions.AttemptTimeout)}";
 
     private static string Required(string setting) => $"{DtekOptions.SectionName}:{setting} is required";
 }
