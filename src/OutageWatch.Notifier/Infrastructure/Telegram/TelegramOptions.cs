@@ -20,7 +20,7 @@ internal sealed class TelegramOptionsValidator : IValidateOptions<TelegramOption
         if (!options.Enabled)
             return ValidateOptionsResult.Success;
 
-        var failures = new List<string>();
+        List<string> failures = [];
 
         if (string.IsNullOrWhiteSpace(options.BotToken))
             failures.Add(RequiredWhenEnabled(nameof(TelegramOptions.BotToken)));

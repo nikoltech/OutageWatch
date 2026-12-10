@@ -7,8 +7,7 @@ namespace OutageWatch.Notifier;
 internal static class OptionsServiceCollectionExtensions
 {
     // an unparsable value is reported by section name only: the binder's own message quotes the value
-    public static OptionsBuilder<T> AddValidatedOptions<T>(
-        this IServiceCollection services,
+    public static OptionsBuilder<T> AddValidatedOptions<T>(this IServiceCollection services,
         IConfiguration config,
         string sectionName)
         where T : class

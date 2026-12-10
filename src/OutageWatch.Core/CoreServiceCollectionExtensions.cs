@@ -5,9 +5,6 @@ namespace OutageWatch.Core;
 
 public static class CoreServiceCollectionExtensions
 {
-    public static IServiceCollection AddCore(this IServiceCollection services)
-    {
+    public static IServiceCollection AddCore(this IServiceCollection services) =>
         services.AddScoped<ICheckSchedule, CheckScheduleUseCase>();
-        return services;
-    }
 }

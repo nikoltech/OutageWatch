@@ -9,8 +9,7 @@ internal static class AdapterResilience
     private static readonly TimeSpan AttemptTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan DefaultRetryDelay = TimeSpan.FromSeconds(2);
 
-    public static ResiliencePipelineBuilder AddAdapterResilience(
-        this ResiliencePipelineBuilder builder,
+    public static ResiliencePipelineBuilder AddAdapterResilience(this ResiliencePipelineBuilder builder,
         TimeSpan? retryDelay = null) => builder
         .AddRetry(new RetryStrategyOptions
         {

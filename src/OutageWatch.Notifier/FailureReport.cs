@@ -20,10 +20,14 @@ internal static class FailureReport
         foreach (var line in stackTrace.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries))
             report.AppendLine($"{indent}{line}");
 
-        var inner = exception is AggregateException aggregate
-            ? aggregate.InnerExceptions
-            : exception.InnerException is { } single ? [single] : [];
-        foreach (var child in inner)
+        foreach (var child in InnerExceptionsOf(exception))
             Append(report, child, depth + 1);
     }
+
+    private static IEnumerable<Exception> InnerExceptionsOf(Exception exception) => exception switch
+    {
+        AggregateException aggregate => aggregate.InnerExceptions,
+        { InnerException: { } inner } => [inner],
+        _ => [],
+    };
 }

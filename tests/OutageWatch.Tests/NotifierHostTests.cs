@@ -130,8 +130,7 @@ public class NotifierHostTests
     {
         var runner = CreateRunner(new FakeCheck { Fail = true }, TimeSpan.FromMinutes(5));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(
-            () => runner.RunAsync(TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => runner.RunAsync(TestContext.Current.CancellationToken));
     }
 
     private static CheckRunner CreateRunner(ICheckSchedule check, TimeSpan timeout) =>

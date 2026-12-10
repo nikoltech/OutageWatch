@@ -7,8 +7,8 @@ public class FailureReportTests
     [Fact]
     public void Describe_ListsTypesAndStackTracesWithoutMessages()
     {
-        var thrown = Capture(
-            () => throw new InvalidOperationException("outer-secret", new FormatException("inner-secret")));
+        var inner = new FormatException("inner-secret");
+        var thrown = Capture(() => throw new InvalidOperationException("outer-secret", inner));
 
         var report = FailureReport.Describe(thrown);
 
@@ -22,8 +22,7 @@ public class FailureReportTests
     [Fact]
     public void Describe_IncludesEveryInnerExceptionOfAggregate()
     {
-        var aggregate = new AggregateException(
-            "agg-secret",
+        var aggregate = new AggregateException("agg-secret",
             new TimeoutException("a-secret"),
             new ArgumentException("b-secret"));
 
