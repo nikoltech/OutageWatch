@@ -8,6 +8,7 @@ paths:
 
 # .NET
 
+- Contracts: depend on a declaration and its docs, not on the implementation; reading it to understand is fine, but no unconditional casts to undeclared types or reflection into non-public members. If that is not enough: a check with a fallback, a redesign or a question, and the findings go into the spec; never silence the compiler.
 - Options: each component gets only its own `IOptions<T>`, never `IConfiguration`; validate on start. Layers: `appsettings.json` → `appsettings.{Environment}.json` → environment variables.
 - Registration: a module registers its own services in its own `AddXxx`; each layer also offers an aggregate method named after it (`AddInfrastructure`; with several infrastructure layers, `Add<Area>Infrastructure` each), and per-module methods stay public for selective wiring. An `AddXxx` takes configuration only if its module binds options. The composition root only calls them. The project decides what a module is.
 - Lifetimes follow the unit of work: the composition root runs it inside `CreateAsyncScope()` unless the framework scopes it (e.g. per request); services holding per-run state or resources are scoped. `await using` for host and scope. `ValidateScopes` and `ValidateOnBuild` in every environment.
