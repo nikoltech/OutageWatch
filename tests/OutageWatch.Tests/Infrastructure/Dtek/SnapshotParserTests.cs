@@ -104,4 +104,14 @@ public class SnapshotParserTests
 
         Assert.Equal("2031-03-10 08:00", Assert.IsType<Parsed<Snapshot>.Failure>(result).RejectedDate);
     }
+
+    [Fact]
+    public void ToString_RawPageWithContent_DoesNotRevealContent()
+    {
+        const string secret = "private-body";
+
+        var text = new RawPage(secret, secret, secret).ToString();
+
+        Assert.DoesNotContain(secret, text);
+    }
 }

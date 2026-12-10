@@ -15,7 +15,13 @@ public static class DependencyInjection
         services.AddSingleton<IValidateOptions<DtekOptions>, DtekOptionsValidator>();
         services.AddResiliencePipeline(
             DtekScheduleSource.PipelineName,
-            builder => builder.AddAdapterResilience(shouldRetry: DtekScheduleSource.IsTransient));
+            builder =>
+            {
+                builder.AddAdapterResilience(shouldRetry: DtekScheduleSource.IsTransient);
+
+                // the telemetry would log attempt results and exception messages, which may quote the address
+                builder.TelemetryListener = null;
+            });
         services.AddSingleton<IScheduleSource, DtekScheduleSource>();
         return services;
     }
