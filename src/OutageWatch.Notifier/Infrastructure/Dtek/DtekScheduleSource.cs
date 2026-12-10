@@ -22,6 +22,9 @@ internal sealed class DtekScheduleSource(
     private const string ShutdownsUrl = "https://www.dtek-oem.com.ua/ua/shutdowns";
 
     // both stay under the attempt timeout of AdapterResilience
+    // the WAF check and the schedule live in scripts, so scripts are never blocked
+    private static readonly string[] SkippedResourceTypes = ["image", "font", "media"];
+
     private static readonly TimeSpan PageTimeout = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan FactTimeout = TimeSpan.FromSeconds(8);
 
@@ -61,6 +64,7 @@ internal sealed class DtekScheduleSource(
         using var playwright = await Playwright.CreateAsync();
         await using var browser = await playwright.Chromium.LaunchAsync();
         var page = await browser.NewPageAsync();
+        await page.RouteAsync("**/*", SkipHeavyResourcesAsync);
 
         await page.GotoAsync(ShutdownsUrl, new() { WaitUntil = WaitUntilState.DOMContentLoaded, Timeout = (float)PageTimeout.TotalMilliseconds });
         ct.ThrowIfCancellationRequested();
@@ -71,6 +75,9 @@ internal sealed class DtekScheduleSource(
 
         return new RawPage("", fact, await FetchAddressAsync(page, options.Value.AddressForm!));
     }
+
+    private static Task SkipHeavyResourcesAsync(IRoute route) =>
+        SkippedResourceTypes.Contains(route.Request.ResourceType) ? route.AbortAsync() : route.ContinueAsync();
 
     // the WAF challenge reloads the page by itself, so wait for the data rather than for a load event;
     // DisconSchedule is a top-level binding, not a window property
