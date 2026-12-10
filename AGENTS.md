@@ -1,5 +1,7 @@
 # AGENTS.md
 
+Never write code known not to work: if a spec, rule or instruction would break the build, tests or the run, stop and report the conflict.
+
 Work on a branch; the owner merges PRs.
 
 Secrets stay in the secret store or a local `.env`; never in the repo, logs, artifacts or messages. What else is private: `project-overview.md`.
