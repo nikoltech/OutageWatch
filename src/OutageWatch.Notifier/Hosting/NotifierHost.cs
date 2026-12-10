@@ -11,6 +11,22 @@ internal static class NotifierHost
 {
     public static IHost Build(string[] args)
     {
+        var host = CreateBuilder(args).Build();
+        try
+        {
+            ValidateOptions(host);
+        }
+        catch
+        {
+            host.Dispose();
+            throw;
+        }
+
+        return host;
+    }
+
+    public static HostApplicationBuilder CreateBuilder(string[] args)
+    {
         // appsettings.json lives next to the binaries, not in the current directory
         var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
         {
@@ -30,18 +46,7 @@ internal static class NotifierHost
             .AddCore()
             .AddInfrastructure(builder.Configuration);
 
-        var host = builder.Build();
-        try
-        {
-            ValidateOptions(host);
-        }
-        catch
-        {
-            host.Dispose();
-            throw;
-        }
-
-        return host;
+        return builder;
     }
 
     private static void ValidateOptions(IHost host)
