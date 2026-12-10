@@ -20,6 +20,7 @@ Read before the named action:
 - `context/architecture.md` — before writing code.
 - `context/research.md` (if present) — before proposing an alternative.
 - `.claude/rules/dotnet.md` — before writing .NET code or a Dockerfile.
+- `.claude/rules/csharp-style.md` — before writing C# code.
 - `.claude/rules/comments.md` — before writing or editing comments.
 - `.claude/rules/commit-messages.md` — before committing.
 - `.claude/rules/context-files.md` — before creating or editing `AGENTS.md`, `CLAUDE.md`, `context/` or `.claude/`.
