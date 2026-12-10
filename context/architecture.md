@@ -21,7 +21,7 @@ OutageWatch.slnx
 ├─ tests/
 │  └─ OutageWatch.Tests           один тестовий проєкт
 └─ docs/
-   └─ adr/                        ADR (етап 6)
+   └─ adr/                        ADR (етап 7)
 ```
 
 Залежності: `Notifier → Core`; `Core` не посилається на інші проєкти солюшна (межу тримає компілятор). Усередині Core: `Application → Domain`. Адаптери в `Infrastructure/` не посилаються один на одного (за бажання — тест архітектури: NetArchTest / ArchUnitNET).
@@ -56,6 +56,6 @@ OutageWatch.slnx
 
 За потреби Core і Infrastructure розділяються на окремі проєкти `OutageWatch.Domain`, `.Application`, `.Infrastructure` (один, теки за адаптерами) і `.Notifier`, з тестовим проєктом на кожен; workflow `ci.yml` (build + test) і `check.yml` (розклад). Лише за рішенням власника; потребує оновлення просторів імен (Sync namespaces). Окремі проєкти для адаптерів — лише при реальній потребі (наприклад, другий хост без Playwright).
 
-## ADR (записати на етапі 6)
+## ADR (записати на етапі 7)
 
 GitHub Actions замість VPS / хмари Claude; Playwright замість HttpClient; стан у змінній репозиторію замість файлів / БД; Telegram замість Viber / WhatsApp; короткі запуски замість постійного циклу; вибір архітектури; SDK закріплений у `global.json` (`rollForward: latestPatch`), CI читає його звідти; один метод збирання хоста для `Program.cs` і тестів.
