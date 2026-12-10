@@ -43,6 +43,24 @@ public class AdapterResilienceTests
         Assert.Equal(Attempts, calls);
     }
 
+    [Fact]
+    public async Task AddAdapterResilience_FailureNotMarkedRetryable_IsNotRetried()
+    {
+        var pipeline = new ResiliencePipelineBuilder()
+            .AddAdapterResilience(TimeSpan.Zero, shouldRetry: ex => ex is HttpRequestException)
+            .Build();
+        var calls = 0;
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await pipeline.ExecuteAsync(async _ =>
+        {
+            await Task.Yield();
+            calls++;
+            throw new InvalidOperationException();
+        }, TestContext.Current.CancellationToken));
+
+        Assert.Equal(1, calls);
+    }
+
     private static ResiliencePipeline CreatePipeline() =>
         new ResiliencePipelineBuilder().AddAdapterResilience(TimeSpan.Zero).Build();
 }

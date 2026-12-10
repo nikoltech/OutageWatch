@@ -1,8 +1,22 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using OutageWatch.Core.Application;
+using OutageWatch.Notifier.Configuration;
+using Polly;
 
 namespace OutageWatch.Notifier.Infrastructure.Dtek;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddDtek(this IServiceCollection services) => services;
+    public static IServiceCollection AddDtek(this IServiceCollection services, IConfiguration config)
+    {
+        services.AddValidatedOptions<DtekOptions>(config, DtekOptions.SectionName);
+        services.AddSingleton<IValidateOptions<DtekOptions>, DtekOptionsValidator>();
+        services.AddResiliencePipeline(
+            DtekScheduleSource.PipelineName,
+            builder => builder.AddAdapterResilience(shouldRetry: DtekScheduleSource.IsTransient));
+        services.AddSingleton<IScheduleSource, DtekScheduleSource>();
+        return services;
+    }
 }

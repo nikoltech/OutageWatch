@@ -22,6 +22,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Include="Infrastructure\Dtek\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\OutageWatch.Core\OutageWatch.Core.csproj" />
     <ProjectReference Include="..\..\src\OutageWatch.Notifier\OutageWatch.Notifier.csproj" />
   </ItemGroup>
