@@ -14,3 +14,4 @@ paths:
 - Shared layer (`AGENTS.md`, `context/`) is complete on its own. Claude layer (`CLAUDE.md`, `.claude/`) only adds Claude Code mechanics: imports, `paths:`, settings, skills, subagents.
 - A layer folder has its own `AGENTS.md` and a `CLAUDE.md` holding only `@AGENTS.md`; create both with the layer and add it to «Шари» in `architecture.md`. `architecture.md` holds only what is needed before entering a layer: its role, boundaries and outward contracts; the rest goes to the layer's `AGENTS.md`.
 - Every on-demand file has a pointer in an always-loaded file (`AGENTS.md`, `project-overview.md` or a layer's `AGENTS.md`) naming the action that triggers reading it, not "when relevant".
+- Hot files — always loaded, matching frequent paths, or pointer-only — hold rules, not reasons: no rationale or examples beyond what disambiguates; rationale goes to `decisions.md`.
