@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OutageWatch.Core.Application;
 
-namespace OutageWatch.Notifier;
+namespace OutageWatch.Notifier.Runner;
 
 internal sealed class CheckRunner(ICheckSchedule check, IOptions<RunOptions> options, ILogger<CheckRunner> logger)
 {

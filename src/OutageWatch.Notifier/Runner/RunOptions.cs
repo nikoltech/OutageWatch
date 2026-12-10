@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Options;
 
-namespace OutageWatch.Notifier;
+namespace OutageWatch.Notifier.Runner;
 
 public sealed class RunOptions
 {

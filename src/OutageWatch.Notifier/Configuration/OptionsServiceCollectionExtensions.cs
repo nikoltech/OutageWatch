@@ -2,7 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
-namespace OutageWatch.Notifier;
+namespace OutageWatch.Notifier.Configuration;
 
 internal static class OptionsServiceCollectionExtensions
 {

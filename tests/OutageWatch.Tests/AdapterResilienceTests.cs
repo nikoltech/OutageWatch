@@ -1,4 +1,4 @@
-using OutageWatch.Notifier;
+using OutageWatch.Notifier.Infrastructure;
 using Polly;
 
 namespace OutageWatch.Tests;

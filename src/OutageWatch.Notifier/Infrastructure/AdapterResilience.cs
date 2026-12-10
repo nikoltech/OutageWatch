@@ -1,7 +1,7 @@
 using Polly;
 using Polly.Retry;
 
-namespace OutageWatch.Notifier;
+namespace OutageWatch.Notifier.Infrastructure;
 
 internal static class AdapterResilience
 {

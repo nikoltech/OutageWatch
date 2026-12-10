@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using OutageWatch.Core.Application;
 using OutageWatch.Notifier;
 using OutageWatch.Notifier.Infrastructure.Telegram;
+using OutageWatch.Notifier.Runner;
 
 namespace OutageWatch.Tests;
 

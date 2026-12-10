@@ -3,13 +3,15 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OutageWatch.Notifier;
+using OutageWatch.Notifier.Runner;
 
 IHost? host = null;
 try
 {
     host = NotifierHost.Build(args);
     await using var scope = host.Services.CreateAsyncScope();
-    await scope.ServiceProvider.GetRequiredService<CheckRunner>().RunAsync();
+    await scope.ServiceProvider.GetRequiredService<CheckRunner>()
+        .RunAsync();
     return 0;
 }
 catch (OptionsValidationException ex)

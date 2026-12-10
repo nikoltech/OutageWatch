@@ -3,6 +3,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using OutageWatch.Core;
 using OutageWatch.Notifier.Infrastructure;
+using OutageWatch.Notifier.Runner;
 
 namespace OutageWatch.Notifier;
 
@@ -25,7 +26,7 @@ internal static class NotifierHost
         }));
 
         builder.Services
-            .AddRun(builder.Configuration)
+            .AddRunner(builder.Configuration)
             .AddCore()
             .AddInfrastructure(builder.Configuration);
 
