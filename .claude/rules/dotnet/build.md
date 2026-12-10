@@ -4,6 +4,10 @@ paths:
   - "**/Dockerfile*"
   - "**/global.json"
   - ".github/workflows/**"
+  - "**/.gitlab-ci.yml"
+  - "**/azure-pipelines*.yml"
+  - "**/bitbucket-pipelines.yml"
+  - "**/Jenkinsfile"
 ---
 
 # .NET build
