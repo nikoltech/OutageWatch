@@ -8,6 +8,9 @@ paths:
   - "**/azure-pipelines*.yml"
   - "**/bitbucket-pipelines.yml"
   - "**/Jenkinsfile"
+  - "**/buildspec*.yml"
+  - "**/cloudbuild.y*ml"
+  - ".circleci/**"
 ---
 
 # .NET build
