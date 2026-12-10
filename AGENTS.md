@@ -21,7 +21,7 @@ Read before the named action:
 - `context/research.md` (if present) — before proposing an alternative.
 - `.claude/rules/dotnet/code.md` — before writing C# code.
 - `.claude/rules/dotnet/composition.md` — before registering services, adding Options, or changing the entry point or host.
-- `.claude/rules/dotnet/build.md` — before editing project files, package references or a Dockerfile.
+- `.claude/rules/dotnet/build.md` — before editing project files, package references, a Dockerfile, `global.json` or CI workflows.
 - `.claude/rules/dotnet/tests.md` — before writing or editing tests.
 - `.claude/rules/comments.md` — before writing or editing comments.
 - `.claude/rules/commit-messages.md` — before committing.
