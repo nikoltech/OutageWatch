@@ -5,31 +5,31 @@ namespace OutageWatch.Tests.Domain;
 public class SnapshotTests
 {
     [Fact]
-    public void Constructor_TomorrowIsNextDay_KeepsTomorrow()
+    public void Constructor_QueuesInDtekOrder_KeepsOrder()
     {
-        var tomorrow = Day(SecondDay);
+        var first = QueueOf(Day(FirstDay), queue: OtherQueue);
+        var second = QueueOf(Day(FirstDay));
 
-        var snapshot = SnapshotOf(Day(FirstDay), tomorrow);
+        var snapshot = SnapshotOf([first, second]);
 
-        Assert.Same(tomorrow, snapshot.Tomorrow);
+        Assert.Equal([first, second], snapshot.Queues);
     }
 
     [Fact]
-    public void Constructor_TomorrowNotPublished_TomorrowIsNull()
-    {
-        var snapshot = SnapshotOf(Day(FirstDay));
+    public void Constructor_NoQueues_ThrowsArgumentException() =>
+        Assert.Throws<ArgumentException>(() => SnapshotOf([]));
 
-        Assert.Null(snapshot.Tomorrow);
-    }
+    [Fact]
+    public void Constructor_RepeatedQueue_ThrowsArgumentException() =>
+        Assert.Throws<ArgumentException>(() => SnapshotOf([QueueOf(Day(FirstDay)), QueueOf(Day(FirstDay))]));
 
-    [Theory]
-    [InlineData(-1)]
-    [InlineData(0)]
-    [InlineData(2)]
-    public void Constructor_TomorrowIsNotNextDay_ThrowsArgumentException(int dayOffset)
-    {
-        var tomorrow = Day(FirstDay.AddDays(dayOffset));
+    [Fact]
+    public void Constructor_QueuesDifferInToday_ThrowsArgumentException() =>
+        Assert.Throws<ArgumentException>(() =>
+            SnapshotOf([QueueOf(Day(FirstDay)), QueueOf(Day(SecondDay), queue: OtherQueue)]));
 
-        Assert.Throws<ArgumentException>(() => SnapshotOf(Day(FirstDay), tomorrow));
-    }
+    [Fact]
+    public void Constructor_OnlyOneQueueHasTomorrow_ThrowsArgumentException() =>
+        Assert.Throws<ArgumentException>(() =>
+            SnapshotOf([QueueOf(Day(FirstDay), Day(SecondDay)), QueueOf(Day(FirstDay), queue: OtherQueue)]));
 }

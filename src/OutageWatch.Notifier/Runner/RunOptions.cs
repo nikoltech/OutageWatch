@@ -6,7 +6,7 @@ public sealed class RunOptions
 {
     public const string SectionName = "Run";
 
-    public TimeSpan Timeout { get; set; } = TimeSpan.FromMinutes(5);
+    public TimeSpan Timeout { get; set; }
 }
 
 internal sealed class RunOptionsValidator : IValidateOptions<RunOptions>

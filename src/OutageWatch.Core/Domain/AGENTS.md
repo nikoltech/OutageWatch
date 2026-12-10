@@ -5,7 +5,8 @@ Schedule models and the rules that decide what counts as a change. Pure code: no
 ## Models
 
 - `QueueId`, `HourSlot` (`yes` / `no` / `first` / `second`, as in the stage 0 fixture; `yes` → on, `no` → off), `DaySchedule`, `AddressOutage` (type, reason, start, end).
-- `Snapshot` — state at check time: sub-queue schedule for today and tomorrow, the address outage (absent if none), DTEK update time. Tomorrow may be absent (not published yet) — model it explicitly, not as an empty day.
+- `QueueSchedule` — one sub-queue's schedule for today and tomorrow. Tomorrow may be absent (not published yet) — model it explicitly, not as an empty day.
+- `Snapshot` — state at check time: the house's sub-queues (one or more, no upper limit, in DTEK's order), the address outage (absent if none), DTEK update time.
 
 ## Intervals
 
@@ -17,5 +18,6 @@ Schedule models and the rules that decide what counts as a change. Pure code: no
 
 - `SnapshotDiff.Compare(old, new)` is a pure function returning a list of changes.
 - Diff at interval level, not hours: a change carries the previous value so messages can show "was until 20:00".
+- Sub-queues are matched by id; one appearing or disappearing is a change of its own (`QueueAdded` / `QueueRemoved`).
 
 How intervals are rendered (emoji, strikethrough, per-channel markup) is not Domain's concern — see `context/message-format.md`.

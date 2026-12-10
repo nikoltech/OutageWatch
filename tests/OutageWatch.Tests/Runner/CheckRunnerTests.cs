@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using Microsoft.Extensions.Options;
 using OutageWatch.Core.Application;
 using OutageWatch.Notifier.Runner;
@@ -8,7 +9,6 @@ namespace OutageWatch.Tests.Runner;
 public class CheckRunnerTests
 {
     private static readonly TimeSpan LongTimeout = TimeSpan.FromMinutes(5);
-    private static readonly TimeSpan ShortTimeout = TimeSpan.FromMilliseconds(50);
 
     [Fact]
     public async Task RunAsync_CheckCompletes_RunsCheckOnce()
@@ -25,9 +25,12 @@ public class CheckRunnerTests
     public async Task RunAsync_CheckExceedsTimeout_CancelsCheckWithoutThrowing()
     {
         var check = new FakeCheck { Hang = true };
-        var runner = CreateRunner(check, ShortTimeout);
+        var time = new FakeTimeProvider();
+        var runner = CreateRunner(check, LongTimeout, time);
 
-        await runner.RunAsync(TestContext.Current.CancellationToken);
+        var run = runner.RunAsync(TestContext.Current.CancellationToken);
+        time.Advance(LongTimeout);
+        await run;
 
         Assert.True(check.WasCancelled);
     }
@@ -38,9 +41,11 @@ public class CheckRunnerTests
         var check = new FakeCheck { Hang = true };
         var runner = CreateRunner(check, LongTimeout);
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        cts.CancelAfter(ShortTimeout);
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => runner.RunAsync(cts.Token));
+        var run = runner.RunAsync(cts.Token);
+        await cts.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
     }
 
     [Fact]
@@ -52,8 +57,8 @@ public class CheckRunnerTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => runner.RunAsync(ct));
     }
 
-    private static CheckRunner CreateRunner(ICheckSchedule check, TimeSpan timeout) =>
-        new(check, Options.Create(new RunOptions { Timeout = timeout }), NullLogger<CheckRunner>.Instance);
+    private static CheckRunner CreateRunner(ICheckSchedule check, TimeSpan timeout, TimeProvider? time = null) =>
+        new(check, Options.Create(new RunOptions { Timeout = timeout }), time ?? TimeProvider.System, NullLogger<CheckRunner>.Instance);
 
     private sealed class FakeCheck : ICheckSchedule
     {

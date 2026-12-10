@@ -1,0 +1,93 @@
+{
+  "result": true,
+  "data": {
+    "22/а": {
+      "sub_type": "",
+      "start_date": "",
+      "end_date": "",
+      "type": "",
+      "sub_type_reason": ["GPV9.1", "GPV9.2"],
+      "voluntarily": null,
+      "cek": null
+    },
+    "22А,24": {
+      "sub_type": "Reason A",
+      "start_date": "08:00 10.03.2031",
+      "end_date": "",
+      "type": "2",
+      "sub_type_reason": ["GPV9.3"],
+      "voluntarily": null,
+      "cek": null
+    },
+    "б/н": {
+      "sub_type": "",
+      "start_date": "",
+      "end_date": "",
+      "type": "",
+      "sub_type_reason": [],
+      "voluntarily": null,
+      "cek": null
+    },
+    "7": {
+      "sub_type": "Planned repair",
+      "start_date": "22:30 10.03.2031",
+      "end_date": "02:15 11.03.2031",
+      "type": "1",
+      "sub_type_reason": ["GPV9.1"],
+      "voluntarily": null,
+      "cek": null
+    },
+    "9": {
+      "sub_type": "Reason A",
+      "start_date": "",
+      "end_date": "",
+      "type": "2",
+      "sub_type_reason": ["GPV9.1"],
+      "voluntarily": null,
+      "cek": null
+    },
+    "11": {
+      "sub_type": "Reason A",
+      "start_date": "2031-03-10 08:00",
+      "end_date": "",
+      "type": "2",
+      "sub_type_reason": ["GPV9.1"],
+      "voluntarily": null,
+      "cek": null
+    },
+    "5": {
+      "sub_type": "",
+      "start_date": "",
+      "end_date": "",
+      "type": "",
+      "sub_type_reason": ["GPV1.1", "GPV2.2"],
+      "voluntarily": null,
+      "cek": null
+    },
+    "6": {
+      "sub_type": "Reason A",
+      "start_date": "08:00 09.12.2026",
+      "end_date": "",
+      "type": "2",
+      "sub_type_reason": ["GPV3.1"],
+      "voluntarily": null,
+      "cek": null
+    },
+    "13": {
+      "sub_type": "",
+      "start_date": "",
+      "end_date": "",
+      "type": "",
+      "sub_type_reason": ["not-a-queue"],
+      "voluntarily": null,
+      "cek": null
+    }
+  },
+  "showCurOutageParam": true,
+  "showCurSchedule": true,
+  "showTableSchedule": true,
+  "showTablePlan": false,
+  "showTableFact": true,
+  "showUserGroup": true,
+  "updateTimestamp": "10.03.2031 12:00"
+}

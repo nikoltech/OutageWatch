@@ -5,6 +5,8 @@ namespace OutageWatch.Tests.TestSupport;
 internal static class Schedules
 {
     public static readonly QueueId Queue = new("GPV9.9");
+    public static readonly QueueId OtherQueue = new("GPV9.8");
+    public static readonly QueueId ThirdQueue = new("GPV9.7");
     public static readonly DateOnly FirstDay = new(2031, 3, 10);
     public static readonly DateOnly SecondDay = FirstDay.AddDays(1);
     public static readonly DateOnly ThirdDay = FirstDay.AddDays(2);
@@ -31,7 +33,16 @@ internal static class Schedules
         AddressOutage? addressOutage = null,
         DateTime? updatedAt = null,
         QueueId? queue = null) =>
-        new(queue ?? Queue, today, tomorrow, addressOutage, updatedAt ?? UpdatedAt);
+        SnapshotOf([QueueOf(today, tomorrow, queue)], addressOutage, updatedAt);
+
+    public static Snapshot SnapshotOf(
+        IReadOnlyList<QueueSchedule> queues,
+        AddressOutage? addressOutage = null,
+        DateTime? updatedAt = null) =>
+        new(queues, addressOutage, updatedAt ?? UpdatedAt);
+
+    public static QueueSchedule QueueOf(DaySchedule today, DaySchedule? tomorrow = null, QueueId? queue = null) =>
+        new(queue ?? Queue, today, tomorrow);
 
     public static Interval Off(double startHour, double endHour) => IntervalOf(startHour, endHour, PowerState.Off);
 

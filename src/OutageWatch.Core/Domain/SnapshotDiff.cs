@@ -2,27 +2,23 @@ namespace OutageWatch.Core.Domain;
 
 public static class SnapshotDiff
 {
-    /// <summary>Compare lists the changes between two snapshots, ordered by date then start, with the address change last.</summary>
-    /// <exception cref="ArgumentException">The snapshots belong to different queues.</exception>
+    /// <summary>Compare lists the changes between two snapshots: removed and added queues, then shared queues in the new order, then the address change.</summary>
     public static IReadOnlyList<ScheduleChange> Compare(Snapshot previous, Snapshot current)
     {
-        if (previous.Queue != current.Queue)
-            throw new ArgumentException("Snapshots of different queues cannot be compared.", nameof(current));
-
-        var previousDays = DaysOf(previous);
-        var currentDays = DaysOf(current);
+        var previousQueues = previous.Queues.ToDictionary(queue => queue.Queue);
+        var currentQueues = current.Queues.ToDictionary(queue => queue.Queue);
         List<ScheduleChange> changes = [];
 
-        foreach (var date in previousDays.Keys.Union(currentDays.Keys).Order())
-        {
-            var dayChanges = DayChanges(
-                date,
-                previousDays.GetValueOrDefault(date),
-                currentDays.GetValueOrDefault(date),
-                current.Today.Date);
+        changes.AddRange(previousQueues.Keys
+            .Where(queue => !currentQueues.ContainsKey(queue))
+            .Select(queue => new QueueRemoved(queue)));
 
-            changes.AddRange(dayChanges);
-        }
+        changes.AddRange(currentQueues.Keys
+            .Where(queue => !previousQueues.ContainsKey(queue))
+            .Select(queue => new QueueAdded(queue)));
+
+        foreach (var queue in current.Queues.Where(queue => previousQueues.ContainsKey(queue.Queue)))
+            changes.AddRange(QueueChanges(previousQueues[queue.Queue], queue));
 
         if (previous.AddressOutage != current.AddressOutage)
             changes.Add(new AddressOutageChanged(previous.AddressOutage, current.AddressOutage));
@@ -30,26 +26,43 @@ public static class SnapshotDiff
         return changes;
     }
 
-    private static Dictionary<DateOnly, DaySchedule> DaysOf(Snapshot snapshot) =>
-        new[] { snapshot.Today, snapshot.Tomorrow }
+    private static IEnumerable<ScheduleChange> QueueChanges(QueueSchedule previous, QueueSchedule current)
+    {
+        var previousDays = DaysOf(previous);
+        var currentDays = DaysOf(current);
+
+        return previousDays.Keys
+            .Union(currentDays.Keys)
+            .Order()
+            .SelectMany(date => DayChanges(
+                current.Queue,
+                date,
+                previousDays.GetValueOrDefault(date),
+                currentDays.GetValueOrDefault(date),
+                current.Today.Date));
+    }
+
+    private static Dictionary<DateOnly, DaySchedule> DaysOf(QueueSchedule schedule) =>
+        new[] { schedule.Today, schedule.Tomorrow }
             .OfType<DaySchedule>()
             .ToDictionary(day => day.Date);
 
     private static IEnumerable<ScheduleChange> DayChanges(
+        QueueId queue,
         DateOnly date,
         DaySchedule? previous,
         DaySchedule? current,
         DateOnly currentToday) => (previous, current) switch
     {
-        (null, not null) => [new DayPublished(date)],
+        (null, not null) => [new DayPublished(queue, date)],
 
         // an earlier date missing from the new snapshot is a past day, not a withdrawal
-        (not null, null) when date > currentToday => [new DayWithdrawn(date)],
-        (not null, not null) => OutageChanges(date, previous, current),
+        (not null, null) when date > currentToday => [new DayWithdrawn(queue, date)],
+        (not null, not null) => OutageChanges(queue, date, previous, current),
         _ => [],
     };
 
-    private static IEnumerable<ScheduleChange> OutageChanges(DateOnly date, DaySchedule previous, DaySchedule current)
+    private static IEnumerable<ScheduleChange> OutageChanges(QueueId queue, DateOnly date, DaySchedule previous, DaySchedule current)
     {
         var previousOff = OffIntervals(previous);
         var currentOff = OffIntervals(current);
@@ -60,13 +73,13 @@ public static class SnapshotDiff
             var overlapped = previousOff.Where(old => Overlap(old, interval)).ToList();
 
             if (overlapped.Count == 0)
-                changes.Add((interval.Start, new OutageAdded(date, interval)));
+                changes.Add((interval.Start, new OutageAdded(queue, date, interval)));
             else if (overlapped is not [var single] || single != interval)
-                changes.Add((interval.Start, new OutageChanged(date, Span(overlapped), interval)));
+                changes.Add((interval.Start, new OutageChanged(queue, date, Span(overlapped), interval)));
         }
 
         foreach (var interval in previousOff.Where(old => !currentOff.Any(now => Overlap(old, now))))
-            changes.Add((interval.Start, new OutageRemoved(date, interval)));
+            changes.Add((interval.Start, new OutageRemoved(queue, date, interval)));
 
         return changes
             .OrderBy(change => change.Start)
