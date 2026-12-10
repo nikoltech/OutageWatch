@@ -13,7 +13,7 @@ Match the surrounding code; these hold where it is silent.
 - Dependencies through a primary constructor; implementations `internal`, contracts `public`.
 - Literal `bool` and look-alike arguments are named: `isNonStop: true`.
 - `CancellationToken ct`.
-- A signature or call that does not fit one line: one parameter per line; one that fits stays on one line.
+- Lines fit 120 characters. A signature or call that does not: one parameter per line; one that fits stays on one line.
 - LINQ and builder chains of three or more calls: one call per line.
 - Single-expression members are expression-bodied; target-typed `new(...)`; collection expressions `[]`.
 - Steps are separated by a blank line; a one-statement `if` has no braces and a blank line after it.
