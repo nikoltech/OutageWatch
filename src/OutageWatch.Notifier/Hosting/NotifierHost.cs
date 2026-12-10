@@ -5,7 +5,7 @@ using OutageWatch.Core;
 using OutageWatch.Notifier.Infrastructure;
 using OutageWatch.Notifier.Runner;
 
-namespace OutageWatch.Notifier;
+namespace OutageWatch.Notifier.Hosting;
 
 internal static class NotifierHost
 {

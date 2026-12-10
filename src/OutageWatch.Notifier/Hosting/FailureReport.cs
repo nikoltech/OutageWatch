@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace OutageWatch.Notifier;
+namespace OutageWatch.Notifier.Hosting;
 
 internal static class FailureReport
 {

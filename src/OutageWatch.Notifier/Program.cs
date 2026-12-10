@@ -2,7 +2,7 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using OutageWatch.Notifier;
+using OutageWatch.Notifier.Hosting;
 using OutageWatch.Notifier.Runner;
 
 IHost? host = null;

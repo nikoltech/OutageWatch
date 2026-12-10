@@ -1,4 +1,4 @@
-using OutageWatch.Notifier;
+using OutageWatch.Notifier.Hosting;
 
 namespace OutageWatch.Tests;
 

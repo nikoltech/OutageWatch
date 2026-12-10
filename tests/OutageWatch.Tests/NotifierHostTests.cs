@@ -2,7 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using OutageWatch.Core.Application;
-using OutageWatch.Notifier;
+using OutageWatch.Notifier.Hosting;
 using OutageWatch.Notifier.Infrastructure.Telegram;
 using OutageWatch.Notifier.Runner;
 
