@@ -10,9 +10,9 @@
 
 Входить:
 - Generic Host (`Host.CreateApplicationBuilder`) у `Program.cs`: одна перевірка через `ICheckSchedule` і вихід, без `host.RunAsync()`; токен скасування з таймаутом із `RunOptions`. Хост збирає один метод, який викликають і `Program.cs`, і тести; тести процес не запускають.
-- Методи реєстрації `AddXxx(config)` для Core і кожного адаптера (поки порожні або із заглушками).
+- Методи реєстрації `AddXxx(config)` для Core і кожного адаптера (поки порожні або із заглушками) і `AddInfrastructure(config)`, що підключає всі адаптери.
 - Options: `appsettings.json`, `appsettings.{Environment}.json`, змінні оточення; валідація на старті. Клас Options лежить у модулі, що його використовує. У скелеті лише `TelegramOptions { Enabled, BotToken, ChatId }` (токен і чат обов'язкові лише при `Enabled`; у репозиторії `Enabled=false`) і `RunOptions { Timeout }` (за замовчуванням 5 хв).
-- Polly через `Microsoft.Extensions.Resilience`: один іменований pipeline у DI (3 спроби з джитером, таймаут) для майбутніх адаптерів.
+- Polly через `Microsoft.Extensions.Resilience`: спільна політика (3 спроби з джитером, таймаут спроби) як розширення builder'а; іменованих pipeline у скелеті немає.
 - Exit codes за правилами `configuration.md`: один try/catch навколо запуску в `Program.cs`.
 - `ci.yml` на push і PR: build з `TreatWarningsAsErrors`, test; звіти тестів через `--results-directory` як артефакт.
 - Захист від витоку секретів: gitleaks CLI окремим кроком `ci.yml`, увімкнені secret scanning і push protection у репозиторії.

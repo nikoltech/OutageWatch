@@ -9,6 +9,9 @@ paths:
 # .NET
 
 - Options: each component gets only its own `IOptions<T>`, never `IConfiguration`; validate on start. Layers: `appsettings.json` → `appsettings.{Environment}.json` → environment variables.
-- Registration: a module registers its own services in its own `AddXxx` extension method; the composition root only calls them. The project decides what a module is: a layer, an adapter or part of a layer.
+- Registration: a module registers its own services in its own `AddXxx`; each layer also offers an aggregate method named after it (`AddInfrastructure`; with several infrastructure layers, `Add<Area>Infrastructure` each), and per-module methods stay public for selective wiring. The composition root only calls them. The project decides what a module is.
+- Lifetimes follow the unit of work: the composition root runs it inside `CreateAsyncScope()` unless the framework scopes it (e.g. per request); services holding per-run state or resources are scoped. `await using` for host and scope. `ValidateScopes` and `ValidateOnBuild` in every environment.
+- A shared concern shares values, not instances: each module registers its own named resources (resilience pipelines, HttpClients, options sections), named after the module and operation.
+- Packages: exact versions; platform packages (`Microsoft.Extensions.*`, `Microsoft.AspNetCore.*`, …) on the `TargetFramework` major.
 - Namespaces match folders; file-scoped `namespace`.
 - Docker: build from the repo root; when adding a project reference, add its `.csproj` `COPY` line to the restore layer.
