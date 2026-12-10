@@ -4,8 +4,8 @@ Schedule models and the rules that decide what counts as a change. Pure code: no
 
 ## Models
 
-- `QueueId`, `HourSlot` (`yes` / `no` / `first` / `second`, as in the stage 0 fixture), `DaySchedule`, `AddressOutage` (type, reason, start, end).
-- `Snapshot` — state at check time: sub-queue schedule for today and tomorrow, address outages, DTEK update time. Tomorrow may be absent (not published yet) — model it explicitly, not as an empty day.
+- `QueueId`, `HourSlot` (`yes` / `no` / `first` / `second`, as in the stage 0 fixture; `yes` → on, `no` → off), `DaySchedule`, `AddressOutage` (type, reason, start, end).
+- `Snapshot` — state at check time: sub-queue schedule for today and tomorrow, the address outage (absent if none), DTEK update time. Tomorrow may be absent (not published yet) — model it explicitly, not as an empty day.
 
 ## Intervals
 
