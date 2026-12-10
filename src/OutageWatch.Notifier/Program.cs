@@ -4,8 +4,11 @@ using OutageWatch.Notifier;
 
 try
 {
-    using var host = NotifierHost.Build(args);
-    await host.Services.GetRequiredService<CheckRunner>().RunAsync();
+    var host = NotifierHost.Build(args);
+    // IHost declares only IDisposable; the implementation also disposes asynchronously
+    await using var hostLifetime = (IAsyncDisposable)host;
+    await using var scope = host.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<CheckRunner>().RunAsync();
     return 0;
 }
 catch (OptionsValidationException ex)

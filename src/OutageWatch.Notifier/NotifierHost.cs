@@ -2,9 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using OutageWatch.Core;
-using OutageWatch.Notifier.Infrastructure.Dtek;
-using OutageWatch.Notifier.Infrastructure.State;
-using OutageWatch.Notifier.Infrastructure.Telegram;
+using OutageWatch.Notifier.Infrastructure;
 
 namespace OutageWatch.Notifier;
 
@@ -19,20 +17,37 @@ public static class NotifierHost
             ContentRootPath = AppContext.BaseDirectory,
         });
 
+        // the host enables these checks only in Development
+        builder.ConfigureContainer(new DefaultServiceProviderFactory(new ServiceProviderOptions
+        {
+            ValidateScopes = true,
+            ValidateOnBuild = true,
+        }));
+
         builder.Services.AddValidatedOptions<RunOptions>(builder.Configuration, RunOptions.SectionName);
         builder.Services.AddSingleton<IValidateOptions<RunOptions>, RunOptionsValidator>();
-        builder.Services.AddSingleton<CheckRunner>();
-        builder.Services.AddAdapterResilience();
+        builder.Services.AddScoped<CheckRunner>();
         builder.Services
             .AddCore()
-            .AddDtek(builder.Configuration)
-            .AddTelegram(builder.Configuration)
-            .AddState(builder.Configuration);
+            .AddInfrastructure(builder.Configuration);
 
         var host = builder.Build();
-
-        // the host is never started, so ValidateOnStart does not fire on its own
-        host.Services.GetRequiredService<IStartupValidator>().Validate();
+        ValidateOptions(host);
         return host;
+    }
+
+    private static void ValidateOptions(IHost host)
+    {
+        try
+        {
+            // the host is never started, so ValidateOnStart does not fire on its own
+            host.Services.GetRequiredService<IStartupValidator>().Validate();
+        }
+        catch (AggregateException ex) when (ex.InnerExceptions.All(e => e is OptionsValidationException))
+        {
+            // failures of several sections arrive wrapped; flatten them so every setting name is reported
+            var failures = ex.InnerExceptions.Cast<OptionsValidationException>().SelectMany(e => e.Failures);
+            throw new OptionsValidationException("Options", typeof(object), failures);
+        }
     }
 }

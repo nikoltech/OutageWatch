@@ -13,9 +13,28 @@ public class NotifierHostTests
     public void Build_RegistersCheckScheduleAndRunner()
     {
         using var host = NotifierHost.Build([]);
+        using var scope = host.Services.CreateScope();
 
-        Assert.NotNull(host.Services.GetRequiredService<ICheckSchedule>());
-        Assert.NotNull(host.Services.GetRequiredService<CheckRunner>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<ICheckSchedule>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<CheckRunner>());
+    }
+
+    [Fact]
+    public void Build_RejectsResolvingScopedServicesFromRoot()
+    {
+        using var host = NotifierHost.Build([]);
+
+        Assert.Throws<InvalidOperationException>(() => host.Services.GetRequiredService<CheckRunner>());
+    }
+
+    [Fact]
+    public void Build_ReportsFailuresOfSeveralSections()
+    {
+        var ex = Assert.Throws<OptionsValidationException>(
+            () => NotifierHost.Build(["--Run:Timeout=00:00:00", "--Telegram:Enabled=true"]));
+
+        Assert.Contains(ex.Failures, f => f.Contains("Run:Timeout"));
+        Assert.Contains(ex.Failures, f => f.Contains("Telegram:BotToken"));
     }
 
     [Fact]
