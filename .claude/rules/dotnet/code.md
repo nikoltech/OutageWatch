@@ -13,7 +13,7 @@ paths:
 Match the surrounding code; these hold where it is silent.
 
 - Lookups: `Find…` returns null when absent; `Get…` throws.
-- Guards: `?? throw new XxxException(...)` on the assignment; exception messages are full sentences naming the offending id or value.
+- Guards: `?? throw new XxxException(...)` on the assignment; exception messages are full sentences naming the offending id or value, unless it is private (`context/project-overview.md`).
 - Public members that throw document it: `/// <exception cref="…">` with the condition.
 - Dependencies through a primary constructor; implementations `internal`, contracts `public`.
 - Literal `bool` and look-alike arguments are named: `isNonStop: true`.
