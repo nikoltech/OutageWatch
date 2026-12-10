@@ -13,11 +13,13 @@ public static class DependencyInjection
     {
         services.AddValidatedOptions<DtekOptions>(config, DtekOptions.SectionName);
         services.AddSingleton<IValidateOptions<DtekOptions>, DtekOptionsValidator>();
+        services.AddResilienceOptions(config);
         services.AddResiliencePipeline(
             DtekScheduleSource.PipelineName,
-            builder =>
+            (builder, context) =>
             {
-                builder.AddAdapterResilience(shouldRetry: DtekScheduleSource.IsTransient);
+                var options = context.ServiceProvider.GetRequiredService<IOptions<ResilienceOptions>>().Value;
+                builder.AddAdapterResilience(options, DtekScheduleSource.IsTransient);
 
                 // the telemetry would log attempt results and exception messages, which may quote the address
                 builder.TelemetryListener = null;

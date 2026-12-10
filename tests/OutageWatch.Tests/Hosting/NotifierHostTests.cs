@@ -3,6 +3,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using OutageWatch.Core.Application;
 using OutageWatch.Notifier.Hosting;
+using OutageWatch.Notifier.Infrastructure;
 using OutageWatch.Notifier.Infrastructure.Telegram;
 using OutageWatch.Notifier.Runner;
 
@@ -128,6 +129,31 @@ public class NotifierHostTests
         using var host = BuildWithDtek([]);
 
         Assert.NotNull(host.Services.GetRequiredService<IScheduleSource>());
+    }
+
+    [Fact]
+    public void Build_NoResilienceConfigured_UsesDefaults()
+    {
+        using var host = BuildWithDtek([]);
+
+        var options = host.Services.GetRequiredService<IOptions<ResilienceOptions>>().Value;
+
+        Assert.Equal(3, options.Attempts);
+        Assert.Equal(TimeSpan.FromSeconds(30), options.AttemptTimeout);
+        Assert.Equal(3, options.BreakerFailures);
+        Assert.Equal(10, options.MaxRequestsPerRun);
+        Assert.Equal(TimeSpan.FromMinutes(30), options.BlockedPause);
+    }
+
+    [Fact]
+    public void Build_ResilienceSettingsInvalid_ReportsEverySetting()
+    {
+        var ex = Assert.Throws<OptionsValidationException>(() => BuildWithDtek(
+            ["--Resilience:Attempts=0", "--Resilience:BreakerFailures=1", "--Resilience:MaxRequestsPerRun=0"]));
+
+        Assert.Contains(ex.Failures, f => f.Contains("Resilience:Attempts"));
+        Assert.Contains(ex.Failures, f => f.Contains("Resilience:BreakerFailures"));
+        Assert.Contains(ex.Failures, f => f.Contains("Resilience:MaxRequestsPerRun"));
     }
 
     private static IHost BuildWithDtek(string[] args) => NotifierHost.Build(

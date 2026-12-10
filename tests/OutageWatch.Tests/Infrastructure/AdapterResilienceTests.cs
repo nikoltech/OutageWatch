@@ -1,5 +1,7 @@
 using OutageWatch.Notifier.Infrastructure;
 using Polly;
+using Polly.CircuitBreaker;
+using Polly.RateLimiting;
 
 namespace OutageWatch.Tests.Infrastructure;
 
@@ -47,7 +49,7 @@ public class AdapterResilienceTests
     public async Task AddAdapterResilience_FailureNotMarkedRetryable_IsNotRetried()
     {
         var pipeline = new ResiliencePipelineBuilder()
-            .AddAdapterResilience(TimeSpan.Zero, shouldRetry: ex => ex is HttpRequestException)
+            .AddAdapterResilience(OptionsOf(), ex => ex is HttpRequestException)
             .Build();
         var calls = 0;
 
@@ -61,6 +63,72 @@ public class AdapterResilienceTests
         Assert.Equal(1, calls);
     }
 
-    private static ResiliencePipeline CreatePipeline() =>
-        new ResiliencePipelineBuilder().AddAdapterResilience(TimeSpan.Zero).Build();
+    [Fact]
+    public async Task AddAdapterResilience_FailuresInARow_OpenCircuitUntilRunEnds()
+    {
+        var pipeline = CreatePipeline(OptionsOf(attempts: 1, breakerFailures: 3));
+        var calls = 0;
+
+        for (var call = 0; call < 3; call++)
+            await Assert.ThrowsAsync<HttpRequestException>(async () => await Fail(pipeline, () => calls++));
+
+        await Assert.ThrowsAsync<BrokenCircuitException>(async () => await Fail(pipeline, () => calls++));
+        Assert.Equal(3, calls);
+    }
+
+    [Fact]
+    public async Task AddAdapterResilience_SuccessBetweenFailures_KeepsCircuitClosed()
+    {
+        var pipeline = CreatePipeline(OptionsOf(attempts: 1, breakerFailures: 3));
+
+        await Assert.ThrowsAsync<HttpRequestException>(async () => await Fail(pipeline, () => { }));
+        await Assert.ThrowsAsync<HttpRequestException>(async () => await Fail(pipeline, () => { }));
+        await pipeline.ExecuteAsync(_ => ValueTask.FromResult(Result), TestContext.Current.CancellationToken);
+
+        await Assert.ThrowsAsync<HttpRequestException>(async () => await Fail(pipeline, () => { }));
+    }
+
+    [Fact]
+    public async Task AddAdapterResilience_MoreAttemptsThanLimit_RejectsTheExcess()
+    {
+        var pipeline = CreatePipeline(OptionsOf(attempts: 1, maxRequests: 2));
+        var calls = 0;
+
+        for (var call = 0; call < 2; call++)
+            await pipeline.ExecuteAsync(_ => ValueTask.FromResult(++calls), TestContext.Current.CancellationToken);
+
+        await Assert.ThrowsAsync<RateLimiterRejectedException>(
+            async () => await pipeline.ExecuteAsync(_ => ValueTask.FromResult(++calls), TestContext.Current.CancellationToken));
+        Assert.Equal(2, calls);
+    }
+
+    [Fact]
+    public async Task AddAdapterResilience_RetriesCountAgainstTheLimit()
+    {
+        var pipeline = CreatePipeline(OptionsOf(attempts: 3, maxRequests: 2));
+        var calls = 0;
+
+        await Assert.ThrowsAsync<RateLimiterRejectedException>(async () => await Fail(pipeline, () => calls++));
+
+        Assert.Equal(2, calls);
+    }
+
+    private static async ValueTask Fail(ResiliencePipeline pipeline, Action onCall) =>
+        await pipeline.ExecuteAsync(async _ =>
+        {
+            await Task.Yield();
+            onCall();
+            throw new HttpRequestException();
+        }, TestContext.Current.CancellationToken);
+
+    private static ResilienceOptions OptionsOf(int attempts = Attempts, int breakerFailures = 3, int maxRequests = 10) => new()
+    {
+        Attempts = attempts,
+        RetryDelay = TimeSpan.Zero,
+        BreakerFailures = breakerFailures,
+        MaxRequestsPerRun = maxRequests,
+    };
+
+    private static ResiliencePipeline CreatePipeline(ResilienceOptions? options = null) =>
+        new ResiliencePipelineBuilder().AddAdapterResilience(options ?? OptionsOf()).Build();
 }

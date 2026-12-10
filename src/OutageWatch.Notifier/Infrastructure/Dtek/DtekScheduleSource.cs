@@ -5,6 +5,8 @@ using Microsoft.Playwright;
 using OutageWatch.Core.Application;
 using OutageWatch.Core.Domain;
 using Polly;
+using Polly.CircuitBreaker;
+using Polly.RateLimiting;
 using Polly.Registry;
 using Polly.Timeout;
 
@@ -30,6 +32,16 @@ internal sealed class DtekScheduleSource(
         try
         {
             raw = await pipelines.GetPipeline(PipelineName).ExecuteAsync(ReadPageAsync, ct);
+        }
+        catch (BrokenCircuitException)
+        {
+            logger.LogWarning("DTEK circuit is open: the failures of this run stop further calls");
+            return new SourceResult.Failed("circuit_open");
+        }
+        catch (RateLimiterRejectedException)
+        {
+            logger.LogWarning("DTEK request limit of this run is used up");
+            return new SourceResult.Failed("rate_limited");
         }
         catch (Exception ex) when (IsTransient(ex))
         {
