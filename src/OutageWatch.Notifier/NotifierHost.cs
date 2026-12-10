@@ -6,7 +6,7 @@ using OutageWatch.Notifier.Infrastructure;
 
 namespace OutageWatch.Notifier;
 
-public static class NotifierHost
+internal static class NotifierHost
 {
     public static IHost Build(string[] args)
     {

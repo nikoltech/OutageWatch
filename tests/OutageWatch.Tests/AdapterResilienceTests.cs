@@ -15,9 +15,7 @@ public class AdapterResilienceTests
         {
             await Task.Yield();
             if (++calls < 3)
-            {
                 throw new HttpRequestException();
-            }
 
             return "ok";
         }, TestContext.Current.CancellationToken);

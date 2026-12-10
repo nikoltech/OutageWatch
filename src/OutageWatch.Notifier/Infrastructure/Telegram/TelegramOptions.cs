@@ -13,24 +13,24 @@ public sealed class TelegramOptions
 
 internal sealed class TelegramOptionsValidator : IValidateOptions<TelegramOptions>
 {
+    private const string EnabledName = $"{TelegramOptions.SectionName}:{nameof(TelegramOptions.Enabled)}";
+
     public ValidateOptionsResult Validate(string? name, TelegramOptions options)
     {
         if (!options.Enabled)
-        {
             return ValidateOptionsResult.Success;
-        }
 
         var failures = new List<string>();
+
         if (string.IsNullOrWhiteSpace(options.BotToken))
-        {
-            failures.Add($"{TelegramOptions.SectionName}:{nameof(TelegramOptions.BotToken)} is required when {TelegramOptions.SectionName}:{nameof(TelegramOptions.Enabled)} is true");
-        }
+            failures.Add(RequiredWhenEnabled(nameof(TelegramOptions.BotToken)));
 
         if (string.IsNullOrWhiteSpace(options.ChatId))
-        {
-            failures.Add($"{TelegramOptions.SectionName}:{nameof(TelegramOptions.ChatId)} is required when {TelegramOptions.SectionName}:{nameof(TelegramOptions.Enabled)} is true");
-        }
+            failures.Add(RequiredWhenEnabled(nameof(TelegramOptions.ChatId)));
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }
+
+    private static string RequiredWhenEnabled(string setting) =>
+        $"{TelegramOptions.SectionName}:{setting} is required when {EnabledName} is true";
 }

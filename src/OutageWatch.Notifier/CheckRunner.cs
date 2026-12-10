@@ -4,19 +4,18 @@ using OutageWatch.Core.Application;
 
 namespace OutageWatch.Notifier;
 
-public sealed class CheckRunner(ICheckSchedule check, IOptions<RunOptions> options, ILogger<CheckRunner> logger)
+internal sealed class CheckRunner(ICheckSchedule check, IOptions<RunOptions> options, ILogger<CheckRunner> logger)
 {
-    /// <summary>RunAsync runs one check; exceeding the run timeout is logged and is not an error.</summary>
-    public async Task RunAsync(CancellationToken cancellationToken = default)
+    public async Task RunAsync(CancellationToken ct = default)
     {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(options.Value.Timeout);
 
         try
         {
             await check.RunAsync(timeout.Token);
         }
-        catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (timeout.IsCancellationRequested && !ct.IsCancellationRequested)
         {
             logger.LogWarning("Check cancelled: run timeout exceeded");
         }

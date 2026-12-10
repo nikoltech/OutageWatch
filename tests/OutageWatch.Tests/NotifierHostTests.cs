@@ -130,7 +130,8 @@ public class NotifierHostTests
     {
         var runner = CreateRunner(new FakeCheck { Fail = true }, TimeSpan.FromMinutes(5));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => runner.RunAsync(TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => runner.RunAsync(TestContext.Current.CancellationToken));
     }
 
     private static CheckRunner CreateRunner(ICheckSchedule check, TimeSpan timeout) =>
@@ -143,25 +144,27 @@ public class NotifierHostTests
         public bool Fail { get; init; }
         public bool WasCancelled { get; private set; }
 
-        public async Task RunAsync(CancellationToken cancellationToken)
+        public async Task RunAsync(CancellationToken ct)
         {
             Runs++;
+
             if (Fail)
-            {
                 throw new InvalidOperationException();
-            }
 
             if (Hang)
+                await HangUntilCancelledAsync(ct);
+        }
+
+        private async Task HangUntilCancelledAsync(CancellationToken ct)
+        {
+            try
             {
-                try
-                {
-                    await Task.Delay(Timeout.Infinite, cancellationToken);
-                }
-                catch (OperationCanceledException)
-                {
-                    WasCancelled = true;
-                    throw;
-                }
+                await Task.Delay(Timeout.Infinite, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                WasCancelled = true;
+                throw;
             }
         }
     }
