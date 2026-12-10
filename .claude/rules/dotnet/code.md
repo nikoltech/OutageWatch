@@ -1,0 +1,35 @@
+---
+paths:
+  - "**/*.cs"
+---
+
+# C# code
+
+- Contracts: depend on a declaration and its docs, not on the implementation; reading it to understand is fine, but no unconditional casts to undeclared types or reflection into non-public members. If that is not enough: a check with a fallback, a redesign or a question, and the findings go into the spec; never silence the compiler.
+- Namespaces match folders; file-scoped `namespace`.
+
+## Style
+
+Match the surrounding code; these hold where it is silent.
+
+- Lookups: `Find…` returns null when absent; `Get…` throws.
+- Guards: `?? throw new XxxException(...)` on the assignment; exception messages are full sentences naming the offending id or value.
+- Public members that throw document it: `/// <exception cref="…">` with the condition.
+- Dependencies through a primary constructor; implementations `internal`, contracts `public`.
+- Literal `bool` and look-alike arguments are named: `isNonStop: true`.
+- `CancellationToken ct`.
+- Keep the screen sparse: a signature that fits about 120 characters stays on one line, whatever the parameter count. A longer line may stay when breaking it would leave more brackets than meaning.
+- One that does not: one parameter per line. The subject (`this` parameter, `request`, the id the method is about) stays on the first line; peers of equal weight, parameters with attributes, or a long return type — all start on a new line.
+- LINQ and builder chains of three or more calls: one call per line.
+- Single-expression members are expression-bodied; target-typed `new(...)`; collection expressions `[]` where the default constructor fits.
+- Steps are separated by a blank line; a one-statement `if` without `else` has no braces and a blank line after it.
+- Public members first, private helpers after.
+
+## Readability
+
+Spare the reader's cognitive load: as little to hold in mind as possible, neither cryptic nor boilerplate.
+
+- An abstraction earns its place: a contract between layers, a second implementation, or an I/O boundary tests replace. No pass-through wrappers, single-use interfaces or layers that only forward.
+- Extract a method or variable when it gives the reader a name they need, such as a compound condition or a step of a long method; not to shorten code or for symmetry. Early returns over nesting.
+- Keep what changes together in one place.
+- Concise, not dense: the shorter form while it reads at a glance; when an expression gets dense, name its parts rather than unroll it.

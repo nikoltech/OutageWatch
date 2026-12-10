@@ -10,7 +10,10 @@ OutageWatch.slnx
 │  ├─ OutageWatch.Core
 │  │  ├─ Domain/                  моделі та правила графіків
 │  │  └─ Application/             сценарій і порти
-│  └─ OutageWatch.Notifier        Program.cs: composition root
+│  └─ OutageWatch.Notifier        composition root; Program.cs — вхід
+│     ├─ Configuration/           спільна реєстрація Options із валідацією
+│     ├─ Hosting/                 збирання хоста, звіт про збій
+│     ├─ Runner/                  запуск однієї перевірки з таймаутом
 │     └─ Infrastructure/
 │        ├─ Dtek/                 джерело даних (Playwright)
 │        ├─ Telegram/             надсилання і форматування для Telegram
@@ -21,7 +24,7 @@ OutageWatch.slnx
    └─ adr/                        ADR (етап 6)
 ```
 
-Залежності: `Notifier → Core`; `Core` ні на що не посилається (межу тримає компілятор). Усередині Core: `Application → Domain`. Адаптери в `Infrastructure/` не посилаються один на одного (за бажання — тест архітектури: NetArchTest / ArchUnitNET).
+Залежності: `Notifier → Core`; `Core` не посилається на інші проєкти солюшна (межу тримає компілятор). Усередині Core: `Application → Domain`. Адаптери в `Infrastructure/` не посилаються один на одного (за бажання — тест архітектури: NetArchTest / ArchUnitNET).
 
 ## Шари
 
@@ -42,7 +45,7 @@ OutageWatch.slnx
 - Стан зберігається тільки після успішного надсилання (ідемпотентність).
 - Диф рахується на рівні інтервалів, а не годин.
 - Запуск-і-вихід: одна перевірка, далі завершення; постійного циклу немає.
-- Кожен шар / адаптер має свій метод реєстрації `AddXxx(config)`; `Program.cs` лише їх викликає. Окремий проєкт для composition root не робимо, поки немає другого хоста.
+- Кожен шар / адаптер має свій метод реєстрації `AddXxx`; `Program.cs` лише їх викликає. Адаптери підключаються разом через `AddInfrastructure(config)`. Окремий проєкт для composition root не робимо, поки немає другого хоста.
 - Конфігурація, стійкість і exit codes — `configuration.md`.
 
 ## Простори імен
@@ -55,4 +58,4 @@ OutageWatch.slnx
 
 ## ADR (записати на етапі 6)
 
-GitHub Actions замість VPS / хмари Claude; Playwright замість HttpClient; стан у змінній репозиторію замість файлів / БД; Telegram замість Viber / WhatsApp; короткі запуски замість постійного циклу; вибір архітектури.
+GitHub Actions замість VPS / хмари Claude; Playwright замість HttpClient; стан у змінній репозиторію замість файлів / БД; Telegram замість Viber / WhatsApp; короткі запуски замість постійного циклу; вибір архітектури; SDK закріплений у `global.json` (`rollForward: latestPatch`), CI читає його звідти; один метод збирання хоста для `Program.cs` і тестів.

@@ -8,3 +8,4 @@
 - One line per change, never wrap a bullet
 - Add a prose line only when the why cannot be recovered from the diff
 - No AI attribution
+- Each commit builds and passes tests on its own; split changes so none depends on a later commit.

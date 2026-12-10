@@ -1,0 +1,10 @@
+using Microsoft.Extensions.DependencyInjection;
+using OutageWatch.Core.Application;
+
+namespace OutageWatch.Core;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddCore(this IServiceCollection services) =>
+        services.AddScoped<ICheckSchedule, CheckScheduleUseCase>();
+}

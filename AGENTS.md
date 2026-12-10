@@ -1,5 +1,7 @@
 # AGENTS.md
 
+Never write code known not to work: if a spec, rule or instruction would break the build, tests or the run, stop and report the conflict.
+
 Work on a branch; the owner merges PRs.
 
 Secrets stay in the secret store or a local `.env`; never in the repo, logs, artifacts or messages. What else is private: `project-overview.md`.
@@ -19,7 +21,11 @@ Read before the named action:
 - `context/decisions.md` (if present) — before revisiting a decision.
 - `context/architecture.md` — before writing code.
 - `context/research.md` (if present) — before proposing an alternative.
-- `.claude/rules/dotnet.md` — before writing .NET code or a Dockerfile.
+- `.claude/rules/dotnet/code.md` — before writing C# code.
+- `.claude/rules/dotnet/composition.md` — before registering services, adding Options, or changing the entry point or host.
+- `.claude/rules/dotnet/build.md` — before editing project files, package references, a Dockerfile, `global.json` or CI workflows.
+- `.claude/rules/dotnet/tests.md` — before writing or editing tests.
+- `.claude/rules/ci.md` — before editing CI configuration.
 - `.claude/rules/comments.md` — before writing or editing comments.
 - `.claude/rules/commit-messages.md` — before committing.
 - `.claude/rules/context-files.md` — before creating or editing `AGENTS.md`, `CLAUDE.md`, `context/` or `.claude/`.
