@@ -10,7 +10,10 @@ OutageWatch.slnx
 │  ├─ OutageWatch.Core
 │  │  ├─ Domain/                  моделі та правила графіків
 │  │  └─ Application/             сценарій і порти
-│  └─ OutageWatch.Notifier        Program.cs: composition root
+│  └─ OutageWatch.Notifier        composition root; Program.cs — вхід
+│     ├─ Configuration/           спільна реєстрація Options із валідацією
+│     ├─ Hosting/                 збирання хоста, звіт про збій
+│     ├─ Runner/                  запуск однієї перевірки з таймаутом
 │     └─ Infrastructure/
 │        ├─ Dtek/                 джерело даних (Playwright)
 │        ├─ Telegram/             надсилання і форматування для Telegram
@@ -55,4 +58,4 @@ OutageWatch.slnx
 
 ## ADR (записати на етапі 6)
 
-GitHub Actions замість VPS / хмари Claude; Playwright замість HttpClient; стан у змінній репозиторію замість файлів / БД; Telegram замість Viber / WhatsApp; короткі запуски замість постійного циклу; вибір архітектури.
+GitHub Actions замість VPS / хмари Claude; Playwright замість HttpClient; стан у змінній репозиторію замість файлів / БД; Telegram замість Viber / WhatsApp; короткі запуски замість постійного циклу; вибір архітектури; SDK закріплений у `global.json` (`rollForward: latestPatch`), CI читає його звідти; один метод збирання хоста для `Program.cs` і тестів.

@@ -35,5 +35,12 @@
 
 ## Вже зроблено
 
-- Проєкти за поточною структурою: `OutageWatch.Core`, `OutageWatch.Notifier`, `tests/OutageWatch.Tests` (xUnit v3).
-- Теки шарів з `AGENTS.md`.
+- Проєкти за поточною структурою: `OutageWatch.Core`, `OutageWatch.Notifier`, `tests/OutageWatch.Tests` (xUnit v3). Теки шарів з `AGENTS.md`.
+- Хост «запуск-і-вихід»: `NotifierHost.Build` (єдине місце збирання хоста для `Program.cs` і тестів), `CheckRunner` із таймаутом із `RunOptions`, `ICheckSchedule` із порожнім `CheckScheduleUseCase`.
+- Реєстрація: `AddCore`, `AddRunner`, `AddDtek`, `AddTelegram`, `AddState`, `AddInfrastructure(config)`; `ValidateScopes` і `ValidateOnBuild` у всіх середовищах.
+- Options: `TelegramOptions`, `RunOptions`; валідація на старті, помилки за секціями без значень.
+- Стійкість: `AddAdapterResilience` (3 спроби з джитером, таймаут спроби).
+- Exit codes: один `try` у `Program.cs`; звіт про збій — типи й стеки без повідомлень винятків.
+- Тести (22): хост і Options, `CheckRunner`, `FailureReport`, стійкість, captive dependencies (`Architecture/`).
+- `global.json` (SDK 10.0.400, `latestPatch`), `ci.yml` (build, test, артефакт звітів, gitleaks), `.claude/settings.json`.
+- Вручну: secret scanning і push protection увімкнені; CI зелений.
