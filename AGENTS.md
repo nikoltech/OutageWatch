@@ -25,6 +25,7 @@ Read before the named action:
 - `.claude/rules/dotnet/composition.md` — before registering services, adding Options, or changing the entry point or host.
 - `.claude/rules/dotnet/build.md` — before editing project files, package references, a Dockerfile, `global.json` or CI workflows.
 - `.claude/rules/dotnet/tests.md` — before writing or editing tests.
+- `.claude/rules/ci.md` — before editing CI configuration.
 - `.claude/rules/comments.md` — before writing or editing comments.
 - `.claude/rules/commit-messages.md` — before committing.
 - `.claude/rules/context-files.md` — before creating or editing `AGENTS.md`, `CLAUDE.md`, `context/` or `.claude/`.
