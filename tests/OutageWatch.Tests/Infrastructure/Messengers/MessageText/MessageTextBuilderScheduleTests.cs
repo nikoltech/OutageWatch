@@ -24,16 +24,14 @@ public class MessageTextBuilderScheduleTests
     private static readonly Interval Afternoon = Schedules.Off(15.5, 18);
 
     [Fact]
-    public void Build_CurrentScheduleOneQueue_WordsStateDaysAndFooter()
+    public void Build_CurrentScheduleOneQueue_StartsWithTheQueueHeadingWithItsState()
     {
         var text = Build(Current(Schedules.SnapshotOf(AfternoonOutage), LocalAt(15, 40)));
 
         Assert.Equal(
             """
-            🔴 [h:Світла немає до 18:00]
-            📅 [h:Графік відключень] · понеділок, 10 березня
+            [h:Підчерга 9.9 · 🔴 світла немає до 18:00]
 
-            [h:Підчерга 9.9]
             [h:Сьогодні], 10 березня
             🟢 [p:00:00 – 15:30 · 15 год 30 хв]
             🔴 [c:15:30 – 18:00 · 2 год 30 хв]
@@ -44,14 +42,6 @@ public class MessageTextBuilderScheduleTests
             [m:ДТЕК Одеса, оновлено 10 березня о 12:00]
             """.ReplaceLineEndings("\n"),
             text);
-    }
-
-    [Fact]
-    public void Build_ScheduleChanged_TitleHasWeekdayAndDateOfCheck()
-    {
-        var text = Build(Changed(Schedules.SnapshotOf(AfternoonOutage), [], LocalAt(15, 40)));
-
-        Assert.Contains("\n📅 [h:Графік змінився] · понеділок, 10 березня\n", text);
     }
 
     [Fact]
@@ -67,7 +57,7 @@ public class MessageTextBuilderScheduleTests
     {
         var text = Build(Current(Schedules.SnapshotOf(AfternoonOutage), LocalAt(20, 0)));
 
-        Assert.StartsWith("🟢 [h:Світло є до кінця дня]\n", text);
+        Assert.StartsWith("[h:Підчерга 9.9 · 🟢 світло є до кінця дня]\n", text);
         Assert.Contains("🟢 [c:18:00 – 24:00 · 6 год]", text);
     }
 
@@ -88,12 +78,12 @@ public class MessageTextBuilderScheduleTests
 
         var text = Build(Current(Schedules.SnapshotOf(AfternoonOutage), checkedAt));
 
-        Assert.StartsWith("📅 [h:Графік відключень] · вівторок, 11 березня\n", text);
+        Assert.StartsWith("[h:Підчерга 9.9]\n\n", text);
         Assert.Contains("[h:понеділок], 10 березня", text);
         Assert.Contains("🔴 [p:15:30 – 18:00 · 2 год 30 хв]", text);
         Assert.Contains("🟢 [p:18:00 – 24:00 · 6 год]", text);
-        Assert.DoesNotContain("Світла немає", text);
-        Assert.DoesNotContain("Світло є", text);
+        Assert.DoesNotContain("світла немає", text);
+        Assert.DoesNotContain("світло є", text);
     }
 
     [Fact]
@@ -104,7 +94,7 @@ public class MessageTextBuilderScheduleTests
 
         var text = Build(Current(snapshot, checkedAt));
 
-        Assert.StartsWith("🔴 [h:Світла немає до 09:00]\n", text);
+        Assert.StartsWith("[h:Підчерга 9.9 · 🔴 світла немає до 09:00]\n", text);
         Assert.Contains("[h:понеділок], 10 березня", text);
         Assert.Contains("[h:Сьогодні], 11 березня\n🟢 [p:00:00 – 07:00 · 7 год]\n🔴 [c:07:00 – 09:00 · 2 год]\n🟢 09:00 – 24:00 · 15 год", text);
     }
@@ -117,7 +107,7 @@ public class MessageTextBuilderScheduleTests
 
         var text = Build(Current(Schedules.SnapshotOf(day), checkedAt));
 
-        Assert.StartsWith("🔴 [h:Світла немає до 05:00]\n", text);
+        Assert.StartsWith("[h:Підчерга 9.9 · 🔴 світла немає до 05:00]\n", text);
         Assert.Contains("🟢 [p:00:00 – 04:00 · 4 год]", text);
         Assert.Contains("🔴 [c:04:00 – 05:00 · 1 год]", text);
         Assert.Equal(SummerOffset, Zones.Kyiv.GetUtcOffset(checkedAt));
@@ -128,8 +118,7 @@ public class MessageTextBuilderScheduleTests
     {
         var text = Build(Current(TwoQueues(), LocalAt(15, 40)));
 
-        Assert.StartsWith("📅 [h:Графік відключень] · понеділок, 10 березня\n", text);
-        Assert.Contains("[h:Підчерга 9.9 · 🔴 світла немає до 18:00]\n", text);
+        Assert.StartsWith("[h:Підчерга 9.9 · 🔴 світла немає до 18:00]\n", text);
         Assert.Contains("[h:Підчерга 9.8 · 🔴 світла немає до 18:00]\n", text);
         Assert.DoesNotContain("Усі підчерги", text);
     }
@@ -197,7 +186,7 @@ public class MessageTextBuilderScheduleTests
 
         var text = Build(Current(Schedules.SnapshotOf(AfternoonOutage, addressOutage: outage), LocalAt(15, 40)));
 
-        Assert.Contains("📅 [h:Графік відключень] · понеділок, 10 березня\n⚠️ [h:Відключення до 18:00 11 березня]\n\nReason A\n\n[h:Підчерга 9.9]", text);
+        Assert.Contains("[h:Підчерга 9.9 · 🔴 світла немає до 18:00]\n⚠️ [h:Відключення до 18:00 11 березня]\nReason A\n\n[h:Сьогодні]", text);
         Assert.DoesNotContain("Type A", text);
     }
 
@@ -206,7 +195,20 @@ public class MessageTextBuilderScheduleTests
     {
         var text = Build(Current(Schedules.SnapshotOf(AfternoonOutage, addressOutage: Schedules.Outage), LocalAt(15, 40)));
 
-        Assert.Contains("\n⚠️ [h:Відключення]\n\nReason A\n", text);
+        Assert.Contains("\n⚠️ [h:Відключення]\nReason A\n\n", text);
+    }
+
+    [Fact]
+    public void Build_TwoQueues_ShowsTheAddressOutageUnderEachQueueHeading()
+    {
+        var snapshot = Schedules.SnapshotOf(
+            [Schedules.QueueOf(AfternoonOutage), Schedules.QueueOf(AfternoonOutage, queue: Schedules.OtherQueue)],
+            Schedules.Outage);
+
+        var text = Build(Current(snapshot, LocalAt(15, 40)));
+
+        Assert.Equal(2, text.Split('\n').Count(line => line == "Reason A"));
+        Assert.Contains("[h:Підчерга 9.8 · 🔴 світла немає до 18:00]\n⚠️ [h:Відключення]\nReason A\n\n", text);
     }
 
     [Fact]
@@ -224,7 +226,7 @@ public class MessageTextBuilderScheduleTests
 
         var text = Build(Changed(snapshot, [new AddressOutageChanged(null, Schedules.Outage)], LocalAt(15, 40)));
 
-        Assert.Contains("\n⚠️ [h:Відключення] · ❗нове\n\nReason A\n", text);
+        Assert.Contains("\n⚠️ [h:Відключення] · ❗нове\nReason A\n\n", text);
         Assert.Contains("\n┃ • Відключення за адресою: нове", text);
     }
 
@@ -236,7 +238,7 @@ public class MessageTextBuilderScheduleTests
 
         var text = Build(Changed(snapshot, [new AddressOutageChanged(previous, Schedules.Outage)], LocalAt(15, 40)));
 
-        Assert.Contains("\n⚠️ [h:Відключення] · ❗змінилося\n\nReason A\n", text);
+        Assert.Contains("\n⚠️ [h:Відключення] · ❗змінилося\nReason A\n\n", text);
         Assert.Contains("\n┃ • Відключення за адресою: змінилося", text);
     }
 

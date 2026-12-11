@@ -13,40 +13,27 @@ internal static class ScheduleText
     private readonly record struct State(PowerState Power, string Until);
 
     public static StyledText Current(Snapshot snapshot, DateTimeOffset checkedAt, TimeZoneInfo zone) =>
-        Build("Графік відключень", snapshot, [], Moment.Of(checkedAt, zone), withChangeList: false);
+        Build(snapshot, [], Moment.Of(checkedAt, zone), withChangeList: false);
 
     public static StyledText Changed(
         Snapshot snapshot,
         IReadOnlyList<ScheduleChange> changes,
         DateTimeOffset checkedAt,
         TimeZoneInfo zone) =>
-        Build("Графік змінився", snapshot, changes, Moment.Of(checkedAt, zone), withChangeList: true);
+        Build(snapshot, changes, Moment.Of(checkedAt, zone), withChangeList: true);
 
-    private static StyledText Build(
-        string title,
-        Snapshot snapshot,
-        IReadOnlyList<ScheduleChange> changes,
-        Moment moment,
-        bool withChangeList)
+    private static StyledText Build(Snapshot snapshot, IReadOnlyList<ScheduleChange> changes, Moment moment, bool withChangeList)
     {
         var shown = snapshot.Queues.Take(ShownQueues).ToArray();
         var summary = withChangeList ? ChangeSummary.Lines(shown, changes, moment) : [];
         List<TextLine> main = [];
 
-        if (shown.Length == 1 && StateNow(shown[0], moment) is { } state)
-            main.Add(new TextLine([new TextSpan($"{Marker(state.Power)} ", SpanRole.Normal), new TextSpan(Sentence(state), SpanRole.Heading)]));
-
-        main.Add(new TextLine([
-            new TextSpan("📅 ", SpanRole.Normal),
-            new TextSpan(title, SpanRole.Heading),
-            new TextSpan($"{Separator}{TextFormat.DateWithWeekday(moment.Date)}", SpanRole.Normal),
-        ]));
-        main.AddRange(AddressLines(snapshot.AddressOutage, changes));
-
         foreach (var queue in shown)
         {
-            main.Add(TextLine.Blank);
-            main.AddRange(QueueLines(queue, changes, moment, includeState: shown.Length > 1));
+            if (main.Count > 0)
+                main.Add(TextLine.Blank);
+
+            main.AddRange(QueueLines(queue, snapshot.AddressOutage, changes, moment));
         }
 
         List<TextBlock> blocks = [];
@@ -97,19 +84,25 @@ internal static class ScheduleText
             new TextSpan(mark, SpanRole.Normal),
         ]);
 
-        return [summary, TextLine.Blank, TextLine.Of(outage.Reason)];
+        return [summary, TextLine.Of(outage.Reason)];
     }
 
     private static IEnumerable<TextLine> QueueLines(
         QueueSchedule queue,
+        AddressOutage? outage,
         IReadOnlyList<ScheduleChange> changes,
-        Moment moment,
-        bool includeState)
+        Moment moment)
     {
         var queueChanges = changes.Where(change => ChangeSummary.QueueOf(change) == queue.Queue).ToArray();
         var name = $"Підчерга {TextFormat.Queue(queue.Queue)}";
+        var heading = StateNow(queue, moment) is { } state ? $"{name}{Separator}{Marker(state.Power)} {Sentence(state).ToLowerInvariant()}" : name;
 
-        yield return TextLine.Of(includeState && StateNow(queue, moment) is { } state ? $"{name}{Separator}{Marker(state.Power)} {Sentence(state).ToLowerInvariant()}" : name, SpanRole.Heading);
+        yield return TextLine.Of(heading, SpanRole.Heading);
+
+        foreach (var line in AddressLines(outage, changes))
+            yield return line;
+
+        yield return TextLine.Blank;
 
         foreach (var line in DayLines(queue.Today, queueChanges, moment))
             yield return line;
