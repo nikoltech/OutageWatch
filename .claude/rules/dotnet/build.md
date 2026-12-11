@@ -16,5 +16,5 @@ paths:
 # .NET build
 
 - Packages: fixed versions, no floating (`*`) or ranges; platform packages (`Microsoft.Extensions.*`, `Microsoft.AspNetCore.*`, …) on the `TargetFramework` major.
-- Docker: build from the repo root; when adding a project reference, add its `.csproj` `COPY` line to the restore layer.
+- Docker: build from the repo root; the restore layer copies restore inputs by pattern (`COPY --parents global.json **/*.csproj **/Directory.Build.props ./`), never a hand-kept list, and later steps run with `--no-restore`.
 - SDK: pinned in `global.json` (`rollForward: latestPatch`); CI reads it.

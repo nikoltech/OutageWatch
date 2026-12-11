@@ -7,18 +7,19 @@ WORKDIR /app
 FROM mcr.microsoft.com/dotnet/sdk:10.0.400 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
-COPY ["src/OutageWatch.Notifier/OutageWatch.Notifier.csproj","src/OutageWatch.Notifier/"]
-COPY ["src/OutageWatch.Core/OutageWatch.Core.csproj","src/OutageWatch.Core/"]
-RUN dotnet restore "./src/OutageWatch.Notifier/OutageWatch.Notifier.csproj"
+# Restore inputs only, found by pattern: the restore layer is rebuilt when they change, not on every code change.
+COPY --parents global.json **/*.csproj **/Directory.Build.props ./
+RUN dotnet restore "./src/OutageWatch.Notifier/OutageWatch.Notifier.csproj" \
+ && dotnet restore "./tests/OutageWatch.Tests/OutageWatch.Tests.csproj"
 COPY . .
-RUN dotnet publish "./src/OutageWatch.Notifier/OutageWatch.Notifier.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
+RUN dotnet publish "./src/OutageWatch.Notifier/OutageWatch.Notifier.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false --no-restore
 
 FROM base AS final
 COPY --from=build /app/publish .
 ENTRYPOINT ["dotnet", "OutageWatch.Notifier.dll"]
 
 FROM build AS test-build
-RUN dotnet publish "./tests/OutageWatch.Tests/OutageWatch.Tests.csproj" -c $BUILD_CONFIGURATION -o /app/tests
+RUN dotnet publish "./tests/OutageWatch.Tests/OutageWatch.Tests.csproj" -c $BUILD_CONFIGURATION -o /app/tests --no-restore
 
 FROM final AS live-test
 COPY --from=test-build /app/tests .
