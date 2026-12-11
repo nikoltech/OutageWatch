@@ -69,10 +69,9 @@ internal static class ScheduleText
         if (outage is null)
             return [];
 
-        var until = outage.End is { } end ? $" до {TextFormat.Time(end)} {TextFormat.Date(end)}" : "";
-        TextLine summary = new([new TextSpan("⚠️ ", SpanRole.Normal), new TextSpan($"Відключення{until}", SpanRole.Heading)]);
+        var until = outage.End is { } end ? $"{Separator}до {TextFormat.Time(end)} {TextFormat.Date(end)}" : "";
 
-        return [summary, TextLine.Of(outage.Reason)];
+        return [TextLine.Of($"{outage.Reason}{until}")];
     }
 
     private static IEnumerable<TextLine> QueueLines(

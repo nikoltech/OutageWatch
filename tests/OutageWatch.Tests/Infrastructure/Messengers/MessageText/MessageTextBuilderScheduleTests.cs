@@ -180,22 +180,22 @@ public class MessageTextBuilderScheduleTests
     }
 
     [Fact]
-    public void Build_AddressOutageWithEnd_ShowsEndAndReasonBelowWithoutType()
+    public void Build_AddressOutageWithEnd_ShowsReasonThenEndInOneLineWithoutType()
     {
         var outage = new AddressOutage("Type A", "Reason A", new DateTime(2031, 3, 10, 8, 0, 0), new DateTime(2031, 3, 11, 18, 0, 0));
 
         var text = Build(Current(Schedules.SnapshotOf(AfternoonOutage, addressOutage: outage), LocalAt(15, 40)));
 
-        Assert.Contains("[h:Підчерга 9.9 · 🔴 світла немає до 18:00]\n\n⚠️ [h:Відключення до 18:00 11 березня]\nReason A\n\n[h:Сьогодні]", text);
+        Assert.Contains("[h:Підчерга 9.9 · 🔴 світла немає до 18:00]\n\nReason A · до 18:00 11 березня\n\n[h:Сьогодні]", text);
         Assert.DoesNotContain("Type A", text);
     }
 
     [Fact]
-    public void Build_AddressOutageWithoutEnd_OmitsUntil()
+    public void Build_AddressOutageWithoutEnd_ShowsOnlyTheReason()
     {
         var text = Build(Current(Schedules.SnapshotOf(AfternoonOutage, addressOutage: Schedules.Outage), LocalAt(15, 40)));
 
-        Assert.Contains("\n⚠️ [h:Відключення]\nReason A\n\n", text);
+        Assert.Contains("\n\nReason A\n\n[h:Сьогодні]", text);
     }
 
     [Fact]
@@ -208,7 +208,7 @@ public class MessageTextBuilderScheduleTests
         var text = Build(Current(snapshot, LocalAt(15, 40)));
 
         Assert.Equal(2, text.Split('\n').Count(line => line == "Reason A"));
-        Assert.Contains("[h:Підчерга 9.8 · 🔴 світла немає до 18:00]\n\n⚠️ [h:Відключення]\nReason A\n\n", text);
+        Assert.Contains("[h:Підчерга 9.8 · 🔴 світла немає до 18:00]\n\nReason A\n\n", text);
     }
 
     [Fact]
@@ -226,7 +226,7 @@ public class MessageTextBuilderScheduleTests
 
         var text = Build(Changed(snapshot, [new AddressOutageChanged(null, Schedules.Outage)], LocalAt(15, 40)));
 
-        Assert.Contains("\n⚠️ [h:Відключення]\nReason A\n\n", text);
+        Assert.Contains("\n\nReason A\n\n[h:Сьогодні]", text);
         Assert.DoesNotContain("❗", text);
         Assert.Contains("\n┃ • Відключення за адресою: нове", text);
     }
@@ -239,7 +239,7 @@ public class MessageTextBuilderScheduleTests
 
         var text = Build(Changed(snapshot, [new AddressOutageChanged(previous, Schedules.Outage)], LocalAt(15, 40)));
 
-        Assert.Contains("\n⚠️ [h:Відключення]\nReason A\n\n", text);
+        Assert.Contains("\n\nReason A\n\n[h:Сьогодні]", text);
         Assert.DoesNotContain("❗", text);
         Assert.Contains("\n┃ • Відключення за адресою: змінилося", text);
     }
@@ -251,7 +251,7 @@ public class MessageTextBuilderScheduleTests
 
         var text = Build(Changed(Schedules.SnapshotOf(AfternoonOutage), [change], LocalAt(15, 40)));
 
-        Assert.DoesNotContain("⚠️", text);
+        Assert.DoesNotContain("Reason A", text);
         Assert.DoesNotContain("❗", text);
         Assert.Contains("\n┃ • Відключення за адресою: скінчилося", text);
     }
