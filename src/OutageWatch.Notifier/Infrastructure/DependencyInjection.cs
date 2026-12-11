@@ -25,4 +25,13 @@ public static class DependencyInjection
             ServiceDescriptor.Singleton<IValidateOptions<ResilienceOptions>, ResilienceOptionsValidator>());
         return services;
     }
+
+    /// <summary>AddScheduleOptions binds the shared Schedule section; it is safe to call from every module.</summary>
+    public static IServiceCollection AddScheduleOptions(this IServiceCollection services, IConfiguration config)
+    {
+        services.AddValidatedOptions<ScheduleOptions>(config, ScheduleOptions.SectionName);
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<ScheduleOptions>, ScheduleOptionsValidator>());
+        return services;
+    }
 }

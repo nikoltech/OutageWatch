@@ -10,15 +10,14 @@ internal static class FactParser
 {
     private const int HoursPerDay = 24;
     private const string UpdateFormat = "dd.MM.yyyy HH:mm";
-    private static readonly TimeZoneInfo Kyiv = TimeZoneInfo.FindSystemTimeZoneById("Europe/Kyiv");
 
     /// <summary>Parse reads the given queues from <c>DisconSchedule.fact</c>: today and, if published, tomorrow.</summary>
-    public static Parsed<FactData> Parse(string factJson, IReadOnlyList<QueueId> queues)
+    public static Parsed<FactData> Parse(string factJson, IReadOnlyList<QueueId> queues, TimeZoneInfo zone)
     {
         try
         {
             using var document = JsonDocument.Parse(factJson);
-            return ParseRoot(document.RootElement, queues);
+            return ParseRoot(document.RootElement, queues, zone);
         }
         catch (JsonException)
         {
@@ -26,14 +25,14 @@ internal static class FactParser
         }
     }
 
-    private static Parsed<FactData> ParseRoot(JsonElement root, IReadOnlyList<QueueId> queues)
+    private static Parsed<FactData> ParseRoot(JsonElement root, IReadOnlyList<QueueId> queues, TimeZoneInfo zone)
     {
         if (root.ValueKind != JsonValueKind.Object
             || !root.TryGetProperty("data", out var data)
             || data.ValueKind != JsonValueKind.Object
             || !root.TryGetProperty("today", out var todayKey)
             || !todayKey.TryGetInt64(out var todayUnix)
-            || DateOf(todayUnix) is not { } todayDate)
+            || DateOf(todayUnix, zone) is not { } todayDate)
             return Fail("fact_unreadable");
 
         var update = root.TryGetProperty("update", out var updateElement) && updateElement.ValueKind == JsonValueKind.String
@@ -43,7 +42,7 @@ internal static class FactParser
         if (!DateTime.TryParseExact(update, UpdateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var updatedAt))
             return Fail("bad_date", update);
 
-        var days = DaysOf(data);
+        var days = DaysOf(data, zone);
         if (!days.TryGetValue(todayDate, out var todayElement))
             return Fail("today_missing");
 
@@ -72,13 +71,13 @@ internal static class FactParser
         return new Parsed<FactData>.Success(new FactData(schedules, updatedAt));
     }
 
-    private static Dictionary<DateOnly, JsonElement> DaysOf(JsonElement data)
+    private static Dictionary<DateOnly, JsonElement> DaysOf(JsonElement data, TimeZoneInfo zone)
     {
         Dictionary<DateOnly, JsonElement> days = [];
 
         foreach (var day in data.EnumerateObject())
         {
-            if (long.TryParse(day.Name, CultureInfo.InvariantCulture, out var unix) && DateOf(unix) is { } date)
+            if (long.TryParse(day.Name, CultureInfo.InvariantCulture, out var unix) && DateOf(unix, zone) is { } date)
                 days.TryAdd(date, day.Value);
         }
 
@@ -121,13 +120,13 @@ internal static class FactParser
         _ => null,
     };
 
-    // the key is Kyiv midnight; a fixed 86400 step would break on the days the clocks change
-    private static DateOnly? DateOf(long unixSeconds)
+    // the key is midnight in the DTEK zone; a fixed 86400 step would break on the days the clocks change
+    private static DateOnly? DateOf(long unixSeconds, TimeZoneInfo zone)
     {
         try
         {
             var utc = DateTimeOffset.FromUnixTimeSeconds(unixSeconds).UtcDateTime;
-            return DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utc, Kyiv));
+            return DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utc, zone));
         }
         catch (ArgumentOutOfRangeException)
         {

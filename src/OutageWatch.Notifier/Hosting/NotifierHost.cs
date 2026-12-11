@@ -45,6 +45,9 @@ internal static class NotifierHost
             ValidateOnBuild = true,
         }));
 
+        // host-level service: modules take it, the one who assembles them registers it
+        builder.Services.AddSingleton(TimeProvider.System);
+
         builder.Services
             .AddRunner(builder.Configuration)
             .AddCore()

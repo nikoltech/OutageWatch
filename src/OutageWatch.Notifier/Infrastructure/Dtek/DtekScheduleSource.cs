@@ -14,6 +14,7 @@ namespace OutageWatch.Notifier.Infrastructure.Dtek;
 
 internal sealed class DtekScheduleSource(
     IOptions<DtekOptions> options,
+    IOptions<ScheduleOptions> schedule,
     IPageSetup pageSetup,
     ResiliencePipelineProvider<string> pipelines,
     ILogger<DtekScheduleSource> logger) : IScheduleSource
@@ -51,7 +52,7 @@ internal sealed class DtekScheduleSource(
             return new SourceResult.Failed("browser_failed");
         }
 
-        return ToResult(SnapshotParser.Parse(raw, options.Value.House!));
+        return ToResult(SnapshotParser.Parse(raw, options.Value.House!, TimeZoneInfo.FindSystemTimeZoneById(schedule.Value.TimeZone!)));
     }
 
     public static bool IsTransient(Exception ex) =>

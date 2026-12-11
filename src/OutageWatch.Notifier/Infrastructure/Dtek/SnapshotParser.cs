@@ -11,7 +11,7 @@ internal sealed record RawPage(string Html, string? FactJson, string AddressBody
 
 internal static class SnapshotParser
 {
-    public static Parsed<Snapshot> Parse(RawPage raw, string house)
+    public static Parsed<Snapshot> Parse(RawPage raw, string house, TimeZoneInfo zone)
     {
         if (raw.FactJson is null)
             return WafPage.IsChallenge(raw.Html) ? new Parsed<Snapshot>.Blocked() : new Parsed<Snapshot>.ScheduleMissing();
@@ -19,7 +19,7 @@ internal static class SnapshotParser
         switch (AddressParser.Parse(raw.AddressBody, house))
         {
             case Parsed<HouseInfo>.Success { Value: var info }:
-                return ParseSchedule(raw.FactJson, info);
+                return ParseSchedule(raw.FactJson, info, zone);
             case Parsed<HouseInfo>.Failure failure:
                 return new Parsed<Snapshot>.Failure(failure.Reason, failure.RejectedDate);
             case Parsed<HouseInfo>.Blocked:
@@ -29,8 +29,8 @@ internal static class SnapshotParser
         }
     }
 
-    private static Parsed<Snapshot> ParseSchedule(string factJson, HouseInfo info) =>
-        FactParser.Parse(factJson, info.Queues) switch
+    private static Parsed<Snapshot> ParseSchedule(string factJson, HouseInfo info, TimeZoneInfo zone) =>
+        FactParser.Parse(factJson, info.Queues, zone) switch
         {
             Parsed<FactData>.Success { Value: var fact } =>
                 new Parsed<Snapshot>.Success(new Snapshot(fact.Queues, info.Outage, fact.UpdatedAt)),

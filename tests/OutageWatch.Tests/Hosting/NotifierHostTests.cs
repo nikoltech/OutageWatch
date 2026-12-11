@@ -151,6 +151,36 @@ public class NotifierHostTests
     }
 
     [Fact]
+    public void Build_NothingConfigured_ReadsKyivScheduleZone()
+    {
+        using var host = BuildWithDtek([]);
+
+        var options = host.Services.GetRequiredService<IOptions<ScheduleOptions>>().Value;
+
+        Assert.Equal("Europe/Kyiv", options.TimeZone);
+    }
+
+    [Theory]
+    [InlineData("Nowhere/Made_Up")]
+    [InlineData("")]
+    public void Build_ScheduleZoneInvalid_ReportsSetting(string zone)
+    {
+        var ex = Assert.Throws<OptionsValidationException>(() => BuildWithDtek([$"--Schedule:TimeZone={zone}"]));
+
+        Assert.Contains("Schedule:TimeZone", Assert.Single(ex.Failures));
+    }
+
+    [Fact]
+    public void Build_DefaultConfiguration_RegistersSingleTimeProvider()
+    {
+        using var host = BuildWithDtek([]);
+
+        var providers = host.Services.GetServices<TimeProvider>();
+
+        Assert.Same(TimeProvider.System, Assert.Single(providers));
+    }
+
+    [Fact]
     public void Build_DtekTimeoutNotShorterThanAttempt_ReportsSetting()
     {
         var ex = Assert.Throws<OptionsValidationException>(
