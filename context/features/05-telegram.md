@@ -133,3 +133,9 @@ Viber; картинки (етап 9); команди бота й кнопка «
   - кнопка «В WhatsApp» відкриває WhatsApp з повним текстом графіка двох підчерг; якщо Telegram відхиляє URL чи WhatsApp обрізає текст — зупинитися й доповісти.
 
 ## Вже зроблено
+
+- Виконано все до стоп-точки: шар `Messengers` (`MessageText`, `Telegram`, `WhatsApp`), `TelegramNotifier`, `retryAfter` у `AddAdapterResilience`, тести (офлайн і `Explicit` живий), контекст, ADR 0007 і 0008; `docker compose run --rm --build notifier` з `Telegram__Enabled=false` → код 0, у лозі `CurrentSchedule`.
+- `ScheduleOptions` перенесено з `Dtek` у `Infrastructure/Schedule` (`AddScheduleOptions`): пояс потрібен і `Messengers`, а адаптери не посилаються один на одного.
+- Додано явний пакет `Microsoft.Extensions.Http` (`IHttpClientFactory`).
+- Telegram.Bot надсилає `parse_mode` як `Html`; чи приймає Telegram такий запис, покаже живий тест.
+- Чекає ручних кроків власника.
