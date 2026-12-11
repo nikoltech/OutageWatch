@@ -21,7 +21,8 @@ OutageWatch.slnx
 ├─ tests/
 │  └─ OutageWatch.Tests           один тестовий проєкт
 └─ docs/
-   └─ adr/                        ADR (етап 7)
+   ├─ adr/                        ADR, індекс `index.md`
+   └─ research/                   дослідження, індекс `index.md`
 ```
 
 Залежності: `Notifier → Core`; `Core` не посилається на інші проєкти солюшна (межу тримає компілятор). Усередині Core: `Application → Domain`. Адаптери в `Infrastructure/` не посилаються один на одного (за бажання — тест архітектури: NetArchTest / ArchUnitNET).
@@ -56,7 +57,3 @@ OutageWatch.slnx
 ## Майбутня структура — поки не чіпаємо
 
 За потреби Core і Infrastructure розділяються на окремі проєкти `OutageWatch.Domain`, `.Application`, `.Infrastructure` (один, теки за адаптерами) і `.Notifier`, з тестовим проєктом на кожен; workflow `ci.yml` (build + test) і `check.yml` (розклад). Лише за рішенням власника; потребує оновлення просторів імен (Sync namespaces). Окремі проєкти для адаптерів — лише при реальній потребі (наприклад, другий хост без Playwright).
-
-## ADR (записати на етапі 7)
-
-GitHub Actions замість VPS / хмари Claude; Playwright замість HttpClient; стан у змінній репозиторію замість файлів / БД; Telegram замість Viber / WhatsApp; короткі запуски замість постійного циклу; вибір архітектури; SDK закріплений у `global.json` (`rollForward: latestPatch`), CI читає його звідти; один метод збирання хоста для `Program.cs` і тестів; джерело повертає `SourceResult`, а не виняток; захист сервісу ДТЕК (блокування зайвих ресурсів, circuit breaker і ліміт звернень, без обходу WAF); значення за замовчуванням лише в `appsettings.json`; `TimeProvider` замість системного годинника, заборона в збірці через `BannedApiAnalyzers`; телеметрія Polly вимкнена для адаптера через приватність; браузерні тести — офлайн на записі сторінки, живий тест один і лише `Explicit`.

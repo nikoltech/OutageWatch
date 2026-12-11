@@ -17,12 +17,12 @@ Always read @context/project-overview.md
 Read before the named action:
 
 - `context/features/NN-<slug>.md` — spec of the current branch `feature/NN-<slug>`; on `main`, ask which one.
-- `context/workflow.md` — before starting or closing a stage, or reviewing.
-- `context/manual-steps.md` — before a step that needs a human's action or consent.
+- `context/process/workflow.md` — before starting or closing a stage, or reviewing.
+- `context/process/manual-steps.md` — before a step that needs a human's action or consent.
 - `context/roadmap.md` (if present) — before planning stages.
-- `context/decisions.md` (if present) — before revisiting a decision.
+- `docs/adr/index.md` — before revisiting a decision.
 - `context/architecture.md` — before writing code.
-- `context/research.md` (if present) — before proposing an alternative.
+- `docs/research/index.md` — before proposing an alternative.
 - `.claude/rules/dotnet/code.md` — before writing C# code.
 - `.claude/rules/dotnet/composition.md` — before registering services, adding Options, or changing the entry point or host.
 - `.claude/rules/dotnet/build.md` — before editing project files, package references, a Dockerfile, `global.json` or CI workflows.
@@ -30,6 +30,6 @@ Read before the named action:
 - `.claude/rules/ci.md` — before editing CI configuration.
 - `.claude/rules/comments.md` — before writing or editing comments.
 - `.claude/rules/commit-messages.md` — before committing.
-- `.claude/rules/context-files.md` — before creating or editing `AGENTS.md`, `CLAUDE.md`, `context/` or `.claude/`.
+- `.claude/rules/context-files.md` — before creating or editing `AGENTS.md`, `CLAUDE.md`, `context/`, `docs/adr/`, `docs/research/` or `.claude/`.
 
 Layer folders have their own `AGENTS.md`.

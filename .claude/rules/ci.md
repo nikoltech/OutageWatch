@@ -12,7 +12,7 @@ paths:
 
 # CI
 
-- CI runs the checks from `workflow.md` on every push and PR.
+- CI runs the checks from `context/process/workflow.md` on every push and PR.
 - Least privilege: the CI token gets only the permissions a job needs.
 - External tools: fixed version, checksum verified.
 - Test results kept as an artifact.
