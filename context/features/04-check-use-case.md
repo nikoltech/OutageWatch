@@ -50,9 +50,9 @@
   | `bad_date` | `Failed` | дата в новому форматі |
 
 - Час:
-  - `TimeProvider.System` реєструється один раз, у корені (`NotifierHost`); модулі (`AddDtek`, `AddRunner`) його не реєструють.
+  - `TimeProvider.System` реєструється один раз, у корені (`NotifierHost`); модулі (`AddDtek`, `AddRunner`) його не реєструють. `TimeProvider` — сервіс рівня хоста, як логування: його реєструє той, хто збирає модулі (застосунок — корінь, тест — сам тест через `FakeTimeProvider`); пропущену реєстрацію ловить `ValidateOnBuild`.
   - Секція `Schedule` (`TimeZone`, обов'язкова): клас Options поруч із `ResilienceOptions`, реєстрація — як `AddResilienceOptions` (безпечна з кожного модуля); на старті перевіряється, що пояс існує. `FactParser` бере пояс звідси замість константи.
-  - Заборона читати годинник і пояс машини в обхід `TimeProvider` — у збірці: `Microsoft.CodeAnalysis.BannedApiAnalyzers` (`PrivateAssets="all"`) підключають `src/Directory.Build.props` і `tests/Directory.Build.props`, обидва — один `BannedSymbols.txt` у корені; `spikes/` не зачіпаються. Перелік (кожен рядок з підказкою, що робити замість):
+  - Заборона читати годинник і пояс машини в обхід `TimeProvider` — у збірці: `Microsoft.CodeAnalysis.BannedApiAnalyzers` (`PrivateAssets="all"`) підключають `src/Directory.Build.props` і `tests/Directory.Build.props`, обидва — один `BannedSymbols.txt` у корені; `spikes/` поза `src` і `tests`, тож заборона на них не діє й перевіряти там нічого. Перелік (кожен рядок з підказкою, що робити замість):
 
     ```
     P:System.DateTime.Now;Use TimeProvider.GetUtcNow()
@@ -92,7 +92,7 @@
   - `Infrastructure/Telegram`: `INotifier` пише в лог лише вид повідомлення й повертає `true`; реєструє `AddTelegram`.
   - `Infrastructure/State`: `IStateStore` у пам'яті процесу; реєструє `AddState`.
 - `DtekScheduleSource`: прибрати невикористані константи `PageTimeout` і `FactTimeout` (значення беруться з Options).
-- Контекст: `architecture.md` (порти, `SourceResult`, контракт часу), `Application/AGENTS.md` (порти, `HealthPolicy` замість «лічильника збоїв»), `configuration.md` (секції `Health`, `Schedule`, види збоїв у «Поломки»), `Dtek/AGENTS.md` (вказівник на таблицю збоїв); кандидат в ADR у `architecture.md`: час лише через `TimeProvider`, заборона в збірці. `.claude/rules/` — спільний для проєктів, не змінюється.
+- Контекст: `architecture.md` (порти, `SourceResult`, контракт часу), `Application/AGENTS.md` (порти; `INotifier` надсилає `Notification` — дані без розмітки — і повертає `bool`; `HealthPolicy` замість «лічильника збоїв»), `configuration.md` (секції `Health`, `Schedule`, види збоїв у «Поломки»), `Dtek/AGENTS.md` (вказівник на таблицю збоїв), `State/AGENTS.md` (стан — `CheckState`, не лічильник), `Telegram/AGENTS.md` (`INotifier` отримує `Notification` як дані й форматує сам); кандидат в ADR у `architecture.md`: час лише через `TimeProvider`, заборона в збірці. Виконавець `.claude/rules/` не змінює: правила спільні для проєктів.
 - Тести:
   - `HealthPolicy` — кожен рядок таблиці й межа `AlertAfter` (рівно / на мить менше);
   - сценарій на підробках портів і `FakeTimeProvider` — кожен граничний випадок нижче;
