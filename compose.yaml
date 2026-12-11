@@ -1,4 +1,4 @@
-# Run from this folder; .env holds Dtek__AddressForm and Dtek__House (see context/configuration.md).
+# Run from this folder; .env holds Dtek__AddressForm, Dtek__House and the Telegram__ keys (see context/configuration.md).
 # docker compose run --rm --build notifier
 # Test services live in compose.test.yaml.
 services:
@@ -14,3 +14,6 @@ services:
     environment:
       - Dtek__AddressForm
       - Dtek__House
+      - Telegram__Enabled
+      - Telegram__BotToken
+      - Telegram__ChatId
