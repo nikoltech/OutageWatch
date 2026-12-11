@@ -90,7 +90,8 @@ Infrastructure/Messengers/
   - `configuration.md`: ключі `Telegram`, класифікація помилок Telegram у «Exit codes».
   - `message-format.md`: тексти вище як поточний формат.
   - `roadmap.md`: ризик «зламався сам Telegram — збою не видно» закритий (401/403/400 → код 1); у можливі доробки — Viber (лише через сторінку-перенаправлення); ручний крок етапу 7 — ще `Telegram__BotToken`, `Telegram__ChatId` у GitHub Secrets.
-  - Записи рішень (за `workflow.md`, крок 3): `Telegram.Bot` замість `HttpClient`; шар `Messengers` з `MessageText`.
+  - `docs/research/messenger.md`: кнопка Viber — Bot API приймає в кнопці лише HTTP і `tg://`; варіанти: сторінка-перенаправлення, окреме повідомлення для копіювання.
+  - ADR у `docs/adr/` і рядки в `index.md`: `0007` — `Telegram.Bot` замість `HttpClient` (розширений формат, з розглянутими варіантами); `0008` — шар `Messengers`: формулювання в `MessageText`, канали лише розмічають.
 - Тести:
   - `MessageTextBuilder`: кожен вид `Notification`; кожен вид `ScheduleChange`; `Past` / `Current` на межі інтервалу й опівночі; `CheckedAt` в іншому дні, ніж `Today` знімка; DST-день `Europe/Kyiv`; одна, дві й три підчерги; зміни лише в непоказаній підчерзі; без завтра; з `AddressOutage` і без.
   - Форматувальники: розмітка ролей; HTML-екранування `<`, `>`, `&` у рядках ДТЕК.
