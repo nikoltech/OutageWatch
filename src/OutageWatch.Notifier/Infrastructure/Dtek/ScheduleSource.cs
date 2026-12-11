@@ -6,6 +6,7 @@ using OutageWatch.Core.Application;
 using OutageWatch.Core.Domain;
 using OutageWatch.Notifier.Infrastructure.Dtek.Browser;
 using OutageWatch.Notifier.Infrastructure.Dtek.Parsing;
+using OutageWatch.Notifier.Infrastructure.Schedule;
 using Polly;
 using Polly.CircuitBreaker;
 using Polly.RateLimiting;

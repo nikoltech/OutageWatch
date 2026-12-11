@@ -20,6 +20,14 @@ public class CaptiveDependencyTests
     }
 
     [Fact]
+    public void Composition_TelegramEnabled_AllSingletonsDoNotDependOnShorterLivedServices()
+    {
+        var services = NotifierHost.CreateBuilder(["--Telegram:Enabled=true"]).Services;
+
+        Assert.Empty(FindCaptiveDependencies(services));
+    }
+
+    [Fact]
     public void FindCaptiveDependencies_SingletonOnSingleton_ReportsNothing()
     {
         ServiceCollection services = new();

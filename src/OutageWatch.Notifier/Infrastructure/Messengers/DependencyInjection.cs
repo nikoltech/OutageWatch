@@ -13,6 +13,13 @@ public static class DependencyInjection
     {
         services.AddValidatedOptions<TelegramOptions>(config, TelegramOptions.SectionName);
         services.AddSingleton<IValidateOptions<TelegramOptions>, TelegramOptionsValidator>();
+
+        // an unparsable flag is reported by the options validation; here it only means "off"
+        var enabledKey = $"{TelegramOptions.SectionName}:{nameof(TelegramOptions.Enabled)}";
+
+        if (bool.TryParse(config[enabledKey], out var enabled) && enabled)
+            return services.AddTelegramNotifier(config);
+
         services.AddSingleton<INotifier, LogNotifier>();
         return services;
     }
