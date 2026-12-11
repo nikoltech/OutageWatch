@@ -15,7 +15,8 @@ internal readonly record struct Moment(DateOnly Date, TimeSpan Time)
         : day == Date.AddDays(1) ? "Завтра"
         : TextFormat.DateWithWeekday(day);
 
-    public string DayHeading(DateOnly day) => day == Date || day == Date.AddDays(1)
-        ? $"{DayWord(day)}, {TextFormat.Date(day)}"
-        : TextFormat.DateWithWeekday(day);
+    /// <summary>DayHeading splits a day's heading into the word that stands out and the date after it.</summary>
+    public (string Word, string Date) DayHeading(DateOnly day) => day == Date || day == Date.AddDays(1)
+        ? (DayWord(day), TextFormat.Date(day))
+        : (TextFormat.Weekday(day), TextFormat.Date(day));
 }

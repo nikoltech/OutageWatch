@@ -13,6 +13,7 @@ internal static class WhatsAppFormatter
     private static string Format(TextSpan span) => span.Role switch
     {
         SpanRole.Past => $"~{span.Text}~",
+        SpanRole.Muted => $"_{span.Text}_",
         SpanRole.Heading or SpanRole.Current => $"*{span.Text}*",
         _ => span.Text,
     };

@@ -31,18 +31,18 @@ public class MessageTextBuilderScheduleTests
         Assert.Equal(
             """
             🔴 [h:Світла немає до 18:00]
-            📅 Графік відключень · понеділок, 10 березня
+            📅 [h:Графік відключень] · понеділок, 10 березня
 
             [h:Підчерга 9.9]
-            [h:Сьогодні, 10 березня]
+            [h:Сьогодні], 10 березня
             🟢 [p:00:00 – 15:30 · 15 год 30 хв]
-            🔴 [c:15:30 – 18:00 · 2 год 30 хв ← зараз]
+            🔴 [c:15:30 – 18:00 · 2 год 30 хв]
             🟢 18:00 – 24:00 · 6 год
 
             Завтра — ще не опублікований.
 
-            ДТЕК Одеса, оновлено 10 березня о 12:00
-            """,
+            [m:ДТЕК Одеса, оновлено 10 березня о 12:00]
+            """.ReplaceLineEndings("\n"),
             text);
     }
 
@@ -51,7 +51,7 @@ public class MessageTextBuilderScheduleTests
     {
         var text = Build(Changed(Schedules.SnapshotOf(AfternoonOutage), [], LocalAt(15, 40)));
 
-        Assert.Contains("\n📅 Графік змінився · понеділок, 10 березня\n", text);
+        Assert.Contains("\n📅 [h:Графік змінився] · понеділок, 10 березня\n", text);
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public class MessageTextBuilderScheduleTests
     {
         var text = Build(Current(Schedules.SnapshotOf(AfternoonOutage), LocalAt(15, 30)));
 
-        Assert.Contains("🟢 [p:00:00 – 15:30 · 15 год 30 хв]\n🔴 [c:15:30 – 18:00 · 2 год 30 хв ← зараз]", text);
+        Assert.Contains("🟢 [p:00:00 – 15:30 · 15 год 30 хв]\n🔴 [c:15:30 – 18:00 · 2 год 30 хв]", text);
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public class MessageTextBuilderScheduleTests
         var text = Build(Current(Schedules.SnapshotOf(AfternoonOutage), LocalAt(20, 0)));
 
         Assert.StartsWith("🟢 [h:Світло є до кінця дня]\n", text);
-        Assert.Contains("🟢 [c:18:00 – 24:00 · 6 год ← зараз]", text);
+        Assert.Contains("🟢 [c:18:00 – 24:00 · 6 год]", text);
     }
 
     [Fact]
@@ -88,8 +88,8 @@ public class MessageTextBuilderScheduleTests
 
         var text = Build(Current(Schedules.SnapshotOf(AfternoonOutage), checkedAt));
 
-        Assert.StartsWith("📅 Графік відключень · вівторок, 11 березня\n", text);
-        Assert.Contains("[h:понеділок, 10 березня]", text);
+        Assert.StartsWith("📅 [h:Графік відключень] · вівторок, 11 березня\n", text);
+        Assert.Contains("[h:понеділок], 10 березня", text);
         Assert.Contains("🔴 [p:15:30 – 18:00 · 2 год 30 хв]", text);
         Assert.Contains("🟢 [p:18:00 – 24:00 · 6 год]", text);
         Assert.DoesNotContain("Світла немає", text);
@@ -105,8 +105,8 @@ public class MessageTextBuilderScheduleTests
         var text = Build(Current(snapshot, checkedAt));
 
         Assert.StartsWith("🔴 [h:Світла немає до 09:00]\n", text);
-        Assert.Contains("[h:понеділок, 10 березня]", text);
-        Assert.Contains("[h:Сьогодні, 11 березня]\n🟢 [p:00:00 – 07:00 · 7 год]\n🔴 [c:07:00 – 09:00 · 2 год ← зараз]\n🟢 09:00 – 24:00 · 15 год", text);
+        Assert.Contains("[h:понеділок], 10 березня", text);
+        Assert.Contains("[h:Сьогодні], 11 березня\n🟢 [p:00:00 – 07:00 · 7 год]\n🔴 [c:07:00 – 09:00 · 2 год]\n🟢 09:00 – 24:00 · 15 год", text);
     }
 
     [Fact]
@@ -119,7 +119,7 @@ public class MessageTextBuilderScheduleTests
 
         Assert.StartsWith("🔴 [h:Світла немає до 05:00]\n", text);
         Assert.Contains("🟢 [p:00:00 – 04:00 · 4 год]", text);
-        Assert.Contains("🔴 [c:04:00 – 05:00 · 1 год ← зараз]", text);
+        Assert.Contains("🔴 [c:04:00 – 05:00 · 1 год]", text);
         Assert.Equal(SummerOffset, Zones.Kyiv.GetUtcOffset(checkedAt));
     }
 
@@ -128,7 +128,7 @@ public class MessageTextBuilderScheduleTests
     {
         var text = Build(Current(TwoQueues(), LocalAt(15, 40)));
 
-        Assert.StartsWith("📅 Графік відключень · понеділок, 10 березня\n", text);
+        Assert.StartsWith("📅 [h:Графік відключень] · понеділок, 10 березня\n", text);
         Assert.Contains("[h:Підчерга 9.9 · 🔴 світла немає до 18:00]\n", text);
         Assert.Contains("[h:Підчерга 9.8 · 🔴 світла немає до 18:00]\n", text);
         Assert.DoesNotContain("Усі підчерги", text);
@@ -141,7 +141,7 @@ public class MessageTextBuilderScheduleTests
 
         Assert.Contains("[h:Підчерга 9.8", text);
         Assert.DoesNotContain("Підчерга 9.7", text);
-        Assert.EndsWith("\n\nУсі підчерги будинку: 9.9, 9.8, 9.7\nДТЕК Одеса, оновлено 10 березня о 12:00", text);
+        Assert.EndsWith("\n\nУсі підчерги будинку: 9.9, 9.8, 9.7\n[m:ДТЕК Одеса, оновлено 10 березня о 12:00]", text);
     }
 
     [Fact]
@@ -191,13 +191,14 @@ public class MessageTextBuilderScheduleTests
     }
 
     [Fact]
-    public void Build_AddressOutageWithEnd_ShowsTypeReasonAndEndAfterTheTitle()
+    public void Build_AddressOutageWithEnd_ShowsEndAndReasonBelowWithoutType()
     {
         var outage = new AddressOutage("Type A", "Reason A", new DateTime(2031, 3, 10, 8, 0, 0), new DateTime(2031, 3, 11, 18, 0, 0));
 
         var text = Build(Current(Schedules.SnapshotOf(AfternoonOutage, addressOutage: outage), LocalAt(15, 40)));
 
-        Assert.Contains("📅 Графік відключень · понеділок, 10 березня\n⚠️ Відключення за адресою: Type A, Reason A, до 18:00 11 березня\n\n", text);
+        Assert.Contains("📅 [h:Графік відключень] · понеділок, 10 березня\n⚠️ Відключення до 18:00 11 березня\n\nReason A\n\n[h:Підчерга 9.9]", text);
+        Assert.DoesNotContain("Type A", text);
     }
 
     [Fact]
@@ -205,7 +206,7 @@ public class MessageTextBuilderScheduleTests
     {
         var text = Build(Current(Schedules.SnapshotOf(AfternoonOutage, addressOutage: Schedules.Outage), LocalAt(15, 40)));
 
-        Assert.Contains("\n⚠️ Відключення за адресою: Type A, Reason A\n", text);
+        Assert.Contains("\n⚠️ Відключення\n\nReason A\n", text);
     }
 
     [Fact]
@@ -223,7 +224,7 @@ public class MessageTextBuilderScheduleTests
 
         var text = Build(Changed(snapshot, [new AddressOutageChanged(null, Schedules.Outage)], LocalAt(15, 40)));
 
-        Assert.Contains("\n⚠️ Відключення за адресою: Type A, Reason A · ❗нове\n", text);
+        Assert.Contains("\n⚠️ Відключення · ❗нове\n\nReason A\n", text);
         Assert.Contains("\n┃ • Відключення за адресою: нове", text);
     }
 
@@ -235,7 +236,7 @@ public class MessageTextBuilderScheduleTests
 
         var text = Build(Changed(snapshot, [new AddressOutageChanged(previous, Schedules.Outage)], LocalAt(15, 40)));
 
-        Assert.Contains("Reason A · ❗змінилося\n", text);
+        Assert.Contains("\n⚠️ Відключення · ❗змінилося\n\nReason A\n", text);
         Assert.Contains("\n┃ • Відключення за адресою: змінилося", text);
     }
 
@@ -258,7 +259,7 @@ public class MessageTextBuilderScheduleTests
 
         var text = Build(Changed(Schedules.SnapshotOf(AfternoonOutage), [change], LocalAt(15, 40)));
 
-        Assert.Contains("🔴 [c:15:30 – 18:00 · 2 год 30 хв ← зараз] · ❗нове\n", text);
+        Assert.Contains("🔴 [c:15:30 – 18:00 · 2 год 30 хв] · ❗нове\n", text);
         Assert.Contains("\n┃ • Сьогодні: нове відключення 15:30 – 18:00", text);
     }
 
@@ -269,7 +270,7 @@ public class MessageTextBuilderScheduleTests
 
         var text = Build(Changed(Schedules.SnapshotOf(AfternoonOutage), [change], LocalAt(15, 40)));
 
-        Assert.Contains("🔴 [c:15:30 – 18:00 · 2 год 30 хв ← зараз] · ❗було 15:30 – 20:00\n", text);
+        Assert.Contains("🔴 [c:15:30 – 18:00 · 2 год 30 хв] · ❗було 15:30 – 20:00\n", text);
     }
 
     [Theory]
@@ -315,8 +316,8 @@ public class MessageTextBuilderScheduleTests
 
         var text = Build(Changed(snapshot, [change], LocalAt(15, 40)));
 
-        Assert.Contains("[h:Завтра, 11 березня] · ❗опубліковано\n", text);
-        Assert.Contains("[h:Сьогодні, 10 березня]\n", text);
+        Assert.Contains("[h:Завтра], 11 березня · ❗опубліковано\n", text);
+        Assert.Contains("[h:Сьогодні], 10 березня\n", text);
         Assert.Contains("\n┃ • Завтра опубліковано: відключення 07:00 – 09:00", text);
     }
 

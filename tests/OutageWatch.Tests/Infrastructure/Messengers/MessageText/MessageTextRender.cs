@@ -6,7 +6,7 @@ internal static class MessageTextRender
 {
     private const string CollapsiblePrefix = "┃ ";
 
-    /// <summary>Plain renders lines separated by newlines: headings as [h:…], past as [p:…], current as [c:…], collapsible lines after ┃.</summary>
+    /// <summary>Plain renders lines separated by newlines: headings as [h:…], past as [p:…], current as [c:…], muted as [m:…], collapsible lines after ┃.</summary>
     public static string Plain(StyledText text) => string.Join('\n', text.Blocks.SelectMany(Lines));
 
     private static IEnumerable<string> Lines(TextBlock block) =>
@@ -17,6 +17,7 @@ internal static class MessageTextRender
         SpanRole.Heading => $"[h:{span.Text}]",
         SpanRole.Past => $"[p:{span.Text}]",
         SpanRole.Current => $"[c:{span.Text}]",
+        SpanRole.Muted => $"[m:{span.Text}]",
         _ => span.Text,
     }));
 }

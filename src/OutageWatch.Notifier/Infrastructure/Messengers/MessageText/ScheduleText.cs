@@ -13,14 +13,14 @@ internal static class ScheduleText
     private readonly record struct State(PowerState Power, string Until);
 
     public static StyledText Current(Snapshot snapshot, DateTimeOffset checkedAt, TimeZoneInfo zone) =>
-        Build("📅 Графік відключень", snapshot, [], Moment.Of(checkedAt, zone), withChangeList: false);
+        Build("Графік відключень", snapshot, [], Moment.Of(checkedAt, zone), withChangeList: false);
 
     public static StyledText Changed(
         Snapshot snapshot,
         IReadOnlyList<ScheduleChange> changes,
         DateTimeOffset checkedAt,
         TimeZoneInfo zone) =>
-        Build("📅 Графік змінився", snapshot, changes, Moment.Of(checkedAt, zone), withChangeList: true);
+        Build("Графік змінився", snapshot, changes, Moment.Of(checkedAt, zone), withChangeList: true);
 
     private static StyledText Build(
         string title,
@@ -36,7 +36,11 @@ internal static class ScheduleText
         if (shown.Length == 1 && StateNow(shown[0], moment) is { } state)
             main.Add(new TextLine([new TextSpan($"{Marker(state.Power)} ", SpanRole.Normal), new TextSpan(Sentence(state), SpanRole.Heading)]));
 
-        main.Add(TextLine.Of($"{title}{Separator}{TextFormat.DateWithWeekday(moment.Date)}"));
+        main.Add(new TextLine([
+            new TextSpan("📅 ", SpanRole.Normal),
+            new TextSpan(title, SpanRole.Heading),
+            new TextSpan($"{Separator}{TextFormat.DateWithWeekday(moment.Date)}", SpanRole.Normal),
+        ]));
         main.AddRange(AddressLines(snapshot.AddressOutage, changes));
 
         foreach (var queue in shown)
@@ -70,7 +74,7 @@ internal static class ScheduleText
         if (snapshot.Queues.Count > ShownQueues)
             yield return TextLine.Of($"Усі підчерги будинку: {TextFormat.Queues(snapshot.Queues.Select(queue => queue.Queue))}");
 
-        yield return TextLine.Of($"ДТЕК Одеса, оновлено {TextFormat.Date(snapshot.UpdatedAt)} о {TextFormat.Time(snapshot.UpdatedAt)}");
+        yield return TextLine.Of($"ДТЕК Одеса, оновлено {TextFormat.Date(snapshot.UpdatedAt)} о {TextFormat.Time(snapshot.UpdatedAt)}", SpanRole.Muted);
     }
 
     private static IEnumerable<TextLine> AddressLines(AddressOutage? outage, IReadOnlyList<ScheduleChange> changes)
@@ -79,7 +83,7 @@ internal static class ScheduleText
             return [];
 
         var change = changes.OfType<AddressOutageChanged>().FirstOrDefault();
-        var until = outage.End is { } end ? $", до {TextFormat.Time(end)} {TextFormat.Date(end)}" : "";
+        var until = outage.End is { } end ? $" до {TextFormat.Time(end)} {TextFormat.Date(end)}" : "";
         var mark = change switch
         {
             { Previous: null } => $"{Separator}{ChangeMark}нове",
@@ -87,7 +91,7 @@ internal static class ScheduleText
             _ => "",
         };
 
-        return [TextLine.Of($"⚠️ Відключення за адресою: {outage.Type}, {outage.Reason}{until}{mark}")];
+        return [TextLine.Of($"⚠️ Відключення{until}{mark}"), TextLine.Blank, TextLine.Of(outage.Reason)];
     }
 
     private static IEnumerable<TextLine> QueueLines(
@@ -136,10 +140,9 @@ internal static class ScheduleText
     private static IEnumerable<TextLine> DayLines(DaySchedule day, IReadOnlyList<ScheduleChange> changes, Moment moment)
     {
         var published = changes.OfType<DayPublished>().Any(change => change.Date == day.Date);
-        List<TextSpan> heading = [new(moment.DayHeading(day.Date), SpanRole.Heading)];
-
-        if (published)
-            heading.Add(new TextSpan($"{Separator}{ChangeMark}опубліковано", SpanRole.Normal));
+        var (word, date) = moment.DayHeading(day.Date);
+        var mark = published ? $"{Separator}{ChangeMark}опубліковано" : "";
+        List<TextSpan> heading = [new(word, SpanRole.Heading), new($", {date}{mark}", SpanRole.Normal)];
 
         yield return new TextLine(heading);
 
@@ -154,7 +157,7 @@ internal static class ScheduleText
         List<TextSpan> spans =
         [
             new TextSpan($"{Marker(interval.State)} ", SpanRole.Normal),
-            new TextSpan(role == SpanRole.Current ? $"{text} ← зараз" : text, role),
+            new TextSpan(text, role),
         ];
 
         if (changes.OfType<OutageAdded>().Any(change => change.Date == date && change.Interval == interval))

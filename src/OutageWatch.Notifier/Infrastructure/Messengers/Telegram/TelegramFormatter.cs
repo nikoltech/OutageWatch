@@ -23,6 +23,7 @@ internal static class TelegramFormatter
         return span.Role switch
         {
             SpanRole.Past => $"<s>{escaped}</s>",
+            SpanRole.Muted => $"<i>{escaped}</i>",
             SpanRole.Heading or SpanRole.Current => $"<b>{escaped}</b>",
             _ => escaped,
         };

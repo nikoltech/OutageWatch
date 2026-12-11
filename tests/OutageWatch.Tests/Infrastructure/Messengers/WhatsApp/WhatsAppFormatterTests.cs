@@ -12,9 +12,10 @@ public class WhatsAppFormatterTests
             TextLine.Of("heading", SpanRole.Heading),
             TextLine.Of("past", SpanRole.Past),
             TextLine.Of("current", SpanRole.Current),
+            TextLine.Of("muted", SpanRole.Muted),
             TextLine.Of("normal"));
 
-        Assert.Equal("*heading*\n~past~\n*current*\nnormal", WhatsAppFormatter.Format(text));
+        Assert.Equal("*heading*\n~past~\n*current*\n_muted_\nnormal", WhatsAppFormatter.Format(text));
     }
 
     [Fact]

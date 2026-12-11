@@ -15,9 +15,10 @@ public class TelegramFormatterTests
             TextLine.Of("heading", SpanRole.Heading),
             TextLine.Of("past", SpanRole.Past),
             TextLine.Of("current", SpanRole.Current),
+            TextLine.Of("muted", SpanRole.Muted),
             TextLine.Of("normal"));
 
-        Assert.Equal("<b>heading</b>\n<s>past</s>\n<b>current</b>\nnormal", TelegramFormatter.Format(text));
+        Assert.Equal("<b>heading</b>\n<s>past</s>\n<b>current</b>\n<i>muted</i>\nnormal", TelegramFormatter.Format(text));
     }
 
     [Fact]
@@ -67,7 +68,7 @@ public class TelegramFormatterTests
     [Fact]
     public void Format_AddressOutageWithMarkupFromDtek_IsEscaped()
     {
-        var outage = new AddressOutage("<b>Type</b> & co", "Reason", new DateTime(2031, 3, 10, 8, 0, 0), null);
+        var outage = new AddressOutage("Type", "<b>Reason</b> & co", new DateTime(2031, 3, 10, 8, 0, 0), null);
         var day = Schedules.Day(Schedules.FirstDay);
         var notification = new Notification.CurrentSchedule(
             Schedules.SnapshotOf(day, addressOutage: outage),
@@ -75,8 +76,8 @@ public class TelegramFormatterTests
 
         var html = TelegramFormatter.Format(MessageTextBuilder.Build(notification, Zones.Kyiv));
 
-        Assert.Contains("&lt;b&gt;Type&lt;/b&gt; &amp; co", html);
-        Assert.DoesNotContain("<b>Type", html);
+        Assert.Contains("&lt;b&gt;Reason&lt;/b&gt; &amp; co", html);
+        Assert.DoesNotContain("<b>Reason", html);
     }
 
     private static StyledText Plain(params TextLine[] lines) => new([new TextBlock(lines)]);

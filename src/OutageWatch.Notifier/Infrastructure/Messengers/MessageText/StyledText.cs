@@ -7,6 +7,7 @@ internal enum SpanRole
     Heading,
     Past,
     Current,
+    Muted,
 }
 
 internal sealed record TextSpan(string Text, SpanRole Role);

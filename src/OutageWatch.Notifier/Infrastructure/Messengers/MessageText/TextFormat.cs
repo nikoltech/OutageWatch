@@ -16,6 +16,8 @@ internal static class TextFormat
 
     public static string Date(DateTime date) => date.ToString("d MMMM", Culture);
 
+    public static string Weekday(DateOnly date) => date.ToString("dddd", Culture);
+
     public static string DateWithWeekday(DateOnly date) => date.ToString("dddd, d MMMM", Culture);
 
     public static string Queue(QueueId queue) => queue.Value[QueuePrefix.Length..];
