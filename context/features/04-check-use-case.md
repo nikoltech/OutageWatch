@@ -125,3 +125,13 @@
 - В описі PR — таблиця «код → вид → чому» для звірки з файлом класифікації.
 
 ## Вже зроблено
+
+- Заборона API: `BannedSymbols.txt`, `src/` і `tests/Directory.Build.props`, `RS0030` — помилка збірки; перевірено вручну в `src` і `tests` (виклик `DateTime.Now` / `TimeZoneInfo.Local`), проби прибрано.
+- Час: секція `Schedule` з валідацією, `TimeProvider` реєструє `NotifierHost`, `FactParser` і `SnapshotParser` отримують пояс параметром.
+- Збої джерела: `SourceResult.Unavailable`, таблиця `DtekFailure` (коди як константи, вид — один словник), невикористані константи з `DtekScheduleSource` прибрано.
+- Порти й дані: `IStateStore`, `INotifier`, `CheckState` (`Alerted` лише з `FailingSince` — перевіряє конструктор), `Notification` (`CheckedAt` — абстрактна властивість бази).
+- `HealthOptions` / `HealthPolicy`, `AddCore(config)`; `CheckScheduleUseCase`; заглушки `LogNotifier` (`AddTelegram`) і `InMemoryStateStore` (`AddState`).
+- Тести: 225 у `dotnet test` (6 пропущено — `Explicit` браузерні), офлайн-браузерні в Docker зелені (5).
+- Перевірено: `dotnet build` без попереджень; `docker compose run --rm --build notifier` → код 0, лог містить лише `Source result: Ok` і `CurrentSchedule`.
+- Контекст оновлено: `architecture.md`, `configuration.md`, `Application`, `Dtek`, `State`, `Telegram` `AGENTS.md`.
+- Не зроблено: таблиця «код → вид → чому» в описі PR (відкриваєш ти; джерело — `DtekFailure.cs` і spec).

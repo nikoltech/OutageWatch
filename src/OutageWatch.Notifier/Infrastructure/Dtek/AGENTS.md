@@ -8,4 +8,6 @@
 - Block images, fonts and media; never scripts: the WAF check and the schedule live in them.
 - Never disguise the browser or get around the WAF: no User-Agent spoofing, stealth plugins or challenge solving. When blocked, return `Blocked`.
 - Pick the house by its exact DTEK key from Options `House`; key missing from the response → `Failed(house_missing)`.
+- Failure codes and whether each is temporary (`Unavailable`) or permanent (`Failed`) live in one table: `DtekFailure.cs`; parsers return only the code.
+- The schedule time zone is `Schedule:TimeZone`, passed to the parsers.
 - Resilience telemetry is off for this adapter and `RawPage.ToString` hides its content: attempt results and exception messages would put the address response and the sub-queues in the log.

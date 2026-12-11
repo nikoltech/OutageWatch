@@ -1,6 +1,6 @@
 # State
 
-`IStateStore` implementation (`RepoVariableStateStore`): last `Snapshot` and failure counter kept in the GitHub Actions repository variable `STATE`.
+`IStateStore` implementation (`RepoVariableStateStore`): `CheckState` (last `Snapshot`, `FailingSince`, `Alerted`) kept in the GitHub Actions repository variable `STATE`.
 
 - Encrypted with AES-GCM; key `STATE_KEY` from Secrets (locally from `.env`).
 - Written through the GitHub API with a PAT from Secrets.
