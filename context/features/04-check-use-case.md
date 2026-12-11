@@ -131,7 +131,8 @@
 - Збої джерела: `SourceResult.Unavailable`, таблиця `DtekFailure` (коди як константи, вид — один словник), невикористані константи з `DtekScheduleSource` прибрано.
 - Порти й дані: `IStateStore`, `INotifier`, `CheckState` (`Alerted` лише з `FailingSince` — перевіряє конструктор), `Notification` (`CheckedAt` — абстрактна властивість бази).
 - `HealthOptions` / `HealthPolicy`, `AddCore(config)`; `CheckScheduleUseCase`; заглушки `LogNotifier` (`AddTelegram`) і `InMemoryStateStore` (`AddState`).
-- Тести: 225 у `dotnet test` (6 пропущено — `Explicit` браузерні), офлайн-браузерні в Docker зелені (5).
+- Тести: 228 у `dotnet test` (6 пропущено — `Explicit` браузерні), офлайн-браузерні в Docker зелені (5).
 - Перевірено: `dotnet build` без попереджень; `docker compose run --rm --build notifier` → код 0, лог містить лише `Source result: Ok` і `CurrentSchedule`.
 - Контекст оновлено: `architecture.md`, `configuration.md`, `Application`, `Dtek`, `State`, `Telegram` `AGENTS.md`.
+- Понад spec (на вимогу власника): `Dtek:Url` у Options замість константи; теки `Dtek/Parsing`, `Dtek/Browser`, `Resilience`; `AdapterResilience` → `ResiliencePipelineBuilderExtensions`; `Notification` з `CheckedAt` у конструкторі бази.
 - Не зроблено: таблиця «код → вид → чому» в описі PR (відкриваєш ти; джерело — `DtekFailure.cs` і spec).
