@@ -64,6 +64,7 @@ Infrastructure/Messengers/
   - Завтра немає → `Завтра — ще не опублікований.`; `DayWithdrawn` → `Завтра: графік знято`.
   - `AddressOutageChanged`: нове чи змінене відключення → рядок адреси з `🆕`; скінчилося → `✅ Відключення за адресою скінчилось`.
   - Зміни минулих інтервалів показуються так само; минулі інтервали лишаються `Past`.
+  - `QueueAdded` / `QueueRemoved` у `ScheduleChanged` рядка не дають: про них уже сповістив `QueuesChanged`, надісланий перед ним.
   - Тривалість: `15 год 30 хв`, `6 год`, `30 хв`.
 - Службові тексти, без кнопки й без технічних деталей (код збою лише в лозі, його вже пише `CheckScheduleUseCase`):
   - `QueuesChanged`: `🔀 Змінилися підчерги будинку: було 3.1 → стало 3.1, 4.2`
@@ -72,14 +73,17 @@ Infrastructure/Messengers/
 - `TelegramNotifier : INotifier`, пакет `Telegram.Bot` (остання стабільна 22.x):
   - `sendMessage`: `ChatId`, текст `TelegramFormatter`, `ParseMode.Html`; для `CurrentSchedule` і `ScheduleChanged` — одна inline-кнопка `В WhatsApp` з URL `https://wa.me/?text=<URL-кодований текст WhatsAppFormatter>`. Кнопки Viber немає: Bot API приймає в кнопці лише HTTP і `tg://`, а не `viber://`.
   - `TelegramBotClient` отримує `HttpClient` з `IHttpClientFactory` (іменований клієнт модуля); у цього клієнта стандартне логування вимкнене (`RemoveAllLoggers`): токен стоїть у шляху URL, а .NET приховує в логах лише query.
-  - Повтори — власний іменований конвеєр через `AddAdapterResilience` з тими ж Options `Resilience`; телеметрія Polly вимкнена, як у ДТЕК.
-  - Помилки:
+  - Повтори — власний іменований конвеєр через `AddAdapterResilience` з тими ж Options `Resilience`; телеметрія Polly вимкнена, як у ДТЕК. `AddAdapterResilience` отримує необов'язковий параметр `retryAfter: Func<Exception, TimeSpan?>`: повертає значення → затримка повтору саме така, інакше — як зараз (`RetryDelay`, експоненційно). ДТЕК його не передає, його поведінка не змінюється.
+  - Помилки класифікуються за `ApiRequestException.ErrorCode`, а не за типом винятку:
 
     | Що сталося | Повтор | Після повторів |
     |---|---|---|
-    | `RequestException` (мережа, 5xx) | так | `false` |
-    | `ApiRequestException` 429 | так, із затримкою `RetryAfter`; `RetryAfter` більший за `Resilience:AttemptTimeout` → одразу `false` | `false` |
-    | будь-який інший `ApiRequestException` (401, 403, 400: токен, чат, розмітка, довжина) | ні | виняток → код 1 |
+    | `RequestException` без коду (мережа) | так | `false` |
+    | `ApiRequestException`, код ≥ 500 | так | `false` |
+    | `ApiRequestException`, код 429 | так, із затримкою `RetryAfter`; `RetryAfter` більший за `Resilience:AttemptTimeout` → без повтору | `false` |
+    | `TimeoutRejectedException`, `BrokenCircuitException`, `RateLimiterRejectedException` (Polly) | — | `false` |
+    | `ApiRequestException`, будь-який інший код (401, 403, 400: токен, чат, розмітка, довжина) | ні | виняток → код 1 |
+    | `OperationCanceledException` (скасування запуску) | ні | іде нагору, як на етапі 4 |
 
   - Лог: лише вид повідомлення і результат; без тексту, підчерг і токена.
 - Конфігурація: `TelegramOptions` (`Enabled`, `BotToken`, `ChatId`) переходить у `Messengers/Telegram` без змін валідації. `AddMessengers(config)`: `Telegram:Enabled` = `true` → `TelegramNotifier`, інакше `LogNotifier` (і поломки теж лише в лог). `.env.example` і `compose.yaml` — `Telegram__Enabled`, `Telegram__BotToken`, `Telegram__ChatId`.
@@ -87,6 +91,7 @@ Infrastructure/Messengers/
   - `architecture.md`: дерево (`Messengers` замість `Telegram`), рядок шару, рядок «Майбутні канали…» прибрати; у контрактах `IMessageFormatter` замінити правилом «формулювання — лише в `MessageText`, канали лише розмічають».
   - `Application/AGENTS.md`: рядок `IMessageFormatter` прибрати.
   - `Messengers/AGENTS.md` замість `Telegram/AGENTS.md`: структура, правило формулювань, `viber://` неприпустимий, вимкнене логування клієнта.
+  - `project-overview.md`: «текст + кнопка «В WhatsApp»» замість кнопок WhatsApp і Viber.
   - `configuration.md`: ключі `Telegram`, класифікація помилок Telegram у «Exit codes».
   - `message-format.md`: тексти вище як поточний формат.
   - `roadmap.md`: ризик «зламався сам Telegram — збою не видно» закритий (401/403/400 → код 1); у можливі доробки — Viber (лише через сторінку-перенаправлення); ручний крок етапу 7 — ще `Telegram__BotToken`, `Telegram__ChatId` у GitHub Secrets.
@@ -95,10 +100,11 @@ Infrastructure/Messengers/
 - Тести:
   - `MessageTextBuilder`: кожен вид `Notification`; кожен вид `ScheduleChange`; `Past` / `Current` на межі інтервалу й опівночі; `CheckedAt` в іншому дні, ніж `Today` знімка; DST-день `Europe/Kyiv`; одна, дві й три підчерги; зміни лише в непоказаній підчерзі; без завтра; з `AddressOutage` і без.
   - Форматувальники: розмітка ролей; HTML-екранування `<`, `>`, `&` у рядках ДТЕК.
-  - `TelegramNotifier` офлайн, на `HttpMessageHandler` з відповідями: до ручних кроків — складеними за документацією Bot API, після — записаними з живого виклику й очищеними від токена й chat id: успіх, 5xx → повтор → `false`, 429 → повтор через `RetryAfter`, довгий `RetryAfter` → `false`, 401 / 400 → виняток; кнопка лише у двох видів; URL кнопки декодується в текст `WhatsAppFormatter`.
+  - `TelegramNotifier` офлайн, на `HttpMessageHandler` з відповідями, складеними за документацією Bot API; відповідь успіху після ручних кроків замінюється записом живого виклику, очищеним від токена й chat id. Випадки: успіх; мережа → повтор → `false`; 5xx → повтор → `false`; 429 → повтор через `RetryAfter`; довгий `RetryAfter` → `false`; винятки Polly → `false`; 401 / 400 → виняток; скасування → `OperationCanceledException`; кнопка лише у двох видів; URL кнопки декодується в текст `WhatsAppFormatter`.
+  - `AddAdapterResilience`: затримка з `retryAfter`; без нього — як раніше.
   - Токен не потрапляє в лог (перехоплений логер, успіх і збій).
   - `AddMessengers`: `Enabled` → `TelegramNotifier`, інакше `LogNotifier`; хост збирається, тест captive dependencies зелений.
-  - Живий тест — один `Explicit`: надсилає по одному повідомленню кожного виду в справжній чат.
+  - Живий тест — один `Explicit`, один виклик: `ScheduleChanged` з двома підчергами, минулим і поточним інтервалом, змінами й відключенням за адресою, з кнопкою. Решту видів покривають офлайн-тести.
 
 ### Не входить
 
@@ -122,9 +128,8 @@ Viber; картинки (етап 9); команди бота й кнопка «
 - Стоп-точка: все вище виконано → «готово до перевірки», виконавець чекає власника й етап не закриває.
 - Ручні кроки власника — одним заходом після стоп-точки: створює бота через BotFather, отримує `ChatId`, вписує `Telegram__BotToken`, `Telegram__ChatId`, `Telegram__Enabled=true` у `.env`.
 - Після ручних кроків виконавець і власник:
-  - відповіді офлайн-тестів `TelegramNotifier` замінено записом живого виклику;
+  - відповідь успіху в офлайн-тестах `TelegramNotifier` замінено записом живого виклику;
   - живий тест і `docker compose run --rm --build notifier` → повідомлення в чаті, розмітка правильна, токена в лозі немає;
-  - кнопка «В WhatsApp» відкриває WhatsApp з повним текстом графіка двох підчерг; якщо Telegram відхиляє URL чи WhatsApp обрізає текст — зупинитися й доповісти;
-  - один раз пробне надсилання кнопки з `viber://forward?text=`; результат записати в «Вже зроблено» (код кнопки не лишається).
+  - кнопка «В WhatsApp» відкриває WhatsApp з повним текстом графіка двох підчерг; якщо Telegram відхиляє URL чи WhatsApp обрізає текст — зупинитися й доповісти.
 
 ## Вже зроблено
