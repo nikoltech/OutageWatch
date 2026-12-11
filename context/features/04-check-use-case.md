@@ -102,7 +102,7 @@
 
 ### Не входить
 
-Текст, розмітка й кнопки повідомлень, `IMessageFormatter`, `Telegram:Enabled` (етап 5); справжнє сховище, вибір `State:Store`, файлове сховище в Docker volume (етап 6); workflow, `BlockedPause`, heartbeat (етап 7); зміни Domain; нагадування про довгий збій; тихі години.
+Текст, розмітка й кнопки повідомлень, `IMessageFormatter`, `Telegram:Enabled` (етап 5); справжнє сховище, вибір `State:Store`, файлове сховище в Docker volume (етап 6); workflow, `BlockedPause`, heartbeat (етап 7); зміни Domain; нагадування про довгий збій; тихі години; `Dockerfile` — шар restore переробляє `chore/dockerfile-restore` (файли restore, зокрема `Directory.Build.props`, підхоплює за шаблоном).
 
 ## Граничні випадки
 
