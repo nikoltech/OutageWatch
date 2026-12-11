@@ -18,18 +18,18 @@ public static class DependencyInjection
         services.AddResilienceOptions(config);
         services.AddScheduleOptions(config);
         services.AddResiliencePipeline(
-            DtekScheduleSource.PipelineName,
+            ScheduleSource.PipelineName,
             (builder, context) =>
             {
                 var options = context.ServiceProvider.GetRequiredService<IOptions<ResilienceOptions>>().Value;
                 var time = context.ServiceProvider.GetRequiredService<TimeProvider>();
-                builder.AddAdapterResilience(options, time, DtekScheduleSource.IsTransient);
+                builder.AddAdapterResilience(options, time, ScheduleSource.IsTransient);
 
                 // the telemetry would log attempt results and exception messages, which may quote the address
                 builder.TelemetryListener = null;
             });
         services.AddSingleton<IPageSetup, SkipHeavyResources>();
-        services.AddSingleton<IScheduleSource, DtekScheduleSource>();
+        services.AddSingleton<IScheduleSource, ScheduleSource>();
         return services;
     }
 }

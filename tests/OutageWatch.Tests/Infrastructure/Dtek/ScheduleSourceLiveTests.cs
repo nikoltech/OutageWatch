@@ -4,7 +4,7 @@ using OutageWatch.Notifier.Hosting;
 
 namespace OutageWatch.Tests.Infrastructure.Dtek;
 
-public class DtekScheduleSourceLiveTests
+public class ScheduleSourceLiveTests
 {
     private const string AddressFormKey = "Dtek__AddressForm";
     private const string HouseKey = "Dtek__House";

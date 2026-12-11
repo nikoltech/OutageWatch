@@ -14,12 +14,12 @@ using Polly.Timeout;
 
 namespace OutageWatch.Notifier.Infrastructure.Dtek;
 
-internal sealed class DtekScheduleSource(
+internal sealed class ScheduleSource(
     IOptions<DtekOptions> options,
     IOptions<ScheduleOptions> schedule,
     IPageSetup pageSetup,
     ResiliencePipelineProvider<string> pipelines,
-    ILogger<DtekScheduleSource> logger) : IScheduleSource
+    ILogger<ScheduleSource> logger) : IScheduleSource
 {
     public const string PipelineName = "dtek-schedule";
 
