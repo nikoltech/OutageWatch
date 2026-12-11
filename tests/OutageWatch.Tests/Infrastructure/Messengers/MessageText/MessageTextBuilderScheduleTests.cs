@@ -197,7 +197,7 @@ public class MessageTextBuilderScheduleTests
 
         var text = Build(Current(Schedules.SnapshotOf(AfternoonOutage, addressOutage: outage), LocalAt(15, 40)));
 
-        Assert.Contains("📅 [h:Графік відключень] · понеділок, 10 березня\n⚠️ Відключення до 18:00 11 березня\n\nReason A\n\n[h:Підчерга 9.9]", text);
+        Assert.Contains("📅 [h:Графік відключень] · понеділок, 10 березня\n⚠️ [h:Відключення до 18:00 11 березня]\n\nReason A\n\n[h:Підчерга 9.9]", text);
         Assert.DoesNotContain("Type A", text);
     }
 
@@ -206,7 +206,7 @@ public class MessageTextBuilderScheduleTests
     {
         var text = Build(Current(Schedules.SnapshotOf(AfternoonOutage, addressOutage: Schedules.Outage), LocalAt(15, 40)));
 
-        Assert.Contains("\n⚠️ Відключення\n\nReason A\n", text);
+        Assert.Contains("\n⚠️ [h:Відключення]\n\nReason A\n", text);
     }
 
     [Fact]
@@ -224,7 +224,7 @@ public class MessageTextBuilderScheduleTests
 
         var text = Build(Changed(snapshot, [new AddressOutageChanged(null, Schedules.Outage)], LocalAt(15, 40)));
 
-        Assert.Contains("\n⚠️ Відключення · ❗нове\n\nReason A\n", text);
+        Assert.Contains("\n⚠️ [h:Відключення] · ❗нове\n\nReason A\n", text);
         Assert.Contains("\n┃ • Відключення за адресою: нове", text);
     }
 
@@ -236,7 +236,7 @@ public class MessageTextBuilderScheduleTests
 
         var text = Build(Changed(snapshot, [new AddressOutageChanged(previous, Schedules.Outage)], LocalAt(15, 40)));
 
-        Assert.Contains("\n⚠️ Відключення · ❗змінилося\n\nReason A\n", text);
+        Assert.Contains("\n⚠️ [h:Відключення] · ❗змінилося\n\nReason A\n", text);
         Assert.Contains("\n┃ • Відключення за адресою: змінилося", text);
     }
 

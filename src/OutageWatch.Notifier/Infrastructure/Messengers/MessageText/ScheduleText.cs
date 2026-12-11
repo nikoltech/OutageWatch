@@ -91,7 +91,13 @@ internal static class ScheduleText
             _ => "",
         };
 
-        return [TextLine.Of($"⚠️ Відключення{until}{mark}"), TextLine.Blank, TextLine.Of(outage.Reason)];
+        TextLine summary = new([
+            new TextSpan("⚠️ ", SpanRole.Normal),
+            new TextSpan($"Відключення{until}", SpanRole.Heading),
+            new TextSpan(mark, SpanRole.Normal),
+        ]);
+
+        return [summary, TextLine.Blank, TextLine.Of(outage.Reason)];
     }
 
     private static IEnumerable<TextLine> QueueLines(
