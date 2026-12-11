@@ -7,7 +7,7 @@ paths:
 
 - Contracts: depend on a declaration and its docs, not on the implementation; reading it to understand is fine, but no unconditional casts to undeclared types or reflection into non-public members. If that is not enough: a check with a fallback, a redesign or a question, and the findings go into the spec; never silence the compiler.
 - Namespaces match folders; file-scoped `namespace`.
-- Folders: a folder keeps only its own level; a nested service or concern gets its own subfolder. Names inside do not repeat the folder's name unless the short one is ambiguous where it is used.
+- Folders: a folder keeps only its own level; a nested service or concern gets its own subfolder; what one module alone uses lives in that module's folder. Names inside do not repeat the folder's name unless the short one is ambiguous where it is used.
 
 ## Style
 
