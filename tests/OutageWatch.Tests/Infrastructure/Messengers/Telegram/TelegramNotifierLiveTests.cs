@@ -42,8 +42,8 @@ public class TelegramNotifierLiveTests
         var snapshot = Schedules.SnapshotOf(
             [
                 Schedules.QueueOf(today, tomorrow),
-                Schedules.QueueOf(today, null, Schedules.OtherQueue),
-                Schedules.QueueOf(today, null, Schedules.ThirdQueue),
+                Schedules.QueueOf(today, tomorrow, Schedules.OtherQueue),
+                Schedules.QueueOf(today, tomorrow, Schedules.ThirdQueue),
             ],
             outage);
         ScheduleChange[] changes =

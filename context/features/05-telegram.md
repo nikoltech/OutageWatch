@@ -138,4 +138,5 @@ Viber; картинки (етап 9); команди бота й кнопка «
 - `ScheduleOptions` перенесено з `Dtek` у `Infrastructure/Schedule` (`AddScheduleOptions`): пояс потрібен і `Messengers`, а адаптери не посилаються один на одного.
 - Додано явний пакет `Microsoft.Extensions.Http` (`IHttpClientFactory`).
 - Telegram.Bot надсилає `parse_mode` як `Html`; чи приймає Telegram такий запис, покаже живий тест.
-- Чекає ручних кроків власника.
+- Ручні кроки власника виконано: бот створено, `ChatId` отримано, `Telegram__BotToken`, `Telegram__ChatId`, `Telegram__Enabled=true` у `.env`.
+- Живий тест і `docker compose run` (2026-12-11): повідомлення дійшло, розмітка правильна, токена в лозі немає; кнопка «В WhatsApp» передає повний текст. У WhatsApp Desktop емодзі з посилання `wa.me` показуються як `�`, на телефоні — цілі; код не змінюємо.
