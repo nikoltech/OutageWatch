@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Options;
 
-namespace OutageWatch.Notifier.Infrastructure.Telegram;
+namespace OutageWatch.Notifier.Infrastructure.Messengers.Telegram;
 
 public sealed class TelegramOptions
 {
