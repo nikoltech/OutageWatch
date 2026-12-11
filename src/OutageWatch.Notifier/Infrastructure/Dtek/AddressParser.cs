@@ -21,23 +21,23 @@ internal static class AddressParser
         {
             return WafPage.HasMarker(body)
                 ? new Parsed<HouseInfo>.Blocked()
-                : new Parsed<HouseInfo>.Failure("address_unreadable");
+                : new Parsed<HouseInfo>.Failure(DtekFailure.AddressUnreadable);
         }
     }
 
     private static Parsed<HouseInfo> ParseRoot(JsonElement root, string house)
     {
         if (root.ValueKind != JsonValueKind.Object)
-            return new Parsed<HouseInfo>.Failure("address_unreadable");
+            return new Parsed<HouseInfo>.Failure(DtekFailure.AddressUnreadable);
 
         if (!root.TryGetProperty("result", out var result) || result.ValueKind != JsonValueKind.True)
-            return new Parsed<HouseInfo>.Failure("address_rejected");
+            return new Parsed<HouseInfo>.Failure(DtekFailure.AddressRejected);
 
         if (!root.TryGetProperty("data", out var data)
             || data.ValueKind != JsonValueKind.Object
             || !data.TryGetProperty(house, out var houseData)
             || houseData.ValueKind != JsonValueKind.Object)
-            return new Parsed<HouseInfo>.Failure("house_missing");
+            return new Parsed<HouseInfo>.Failure(DtekFailure.HouseMissing);
 
         if (!TryParseQueues(houseData, out var queues, out var queuesFailure))
             return queuesFailure;
@@ -57,7 +57,7 @@ internal static class AddressParser
 
         if (!house.TryGetProperty("sub_type_reason", out var reasons) || reasons.ValueKind != JsonValueKind.Array)
         {
-            failure = new Parsed<HouseInfo>.Failure("no_queues");
+            failure = new Parsed<HouseInfo>.Failure(DtekFailure.NoQueues);
             return false;
         }
 
@@ -65,7 +65,7 @@ internal static class AddressParser
         {
             if (reason.ValueKind != JsonValueKind.String)
             {
-                failure = new Parsed<HouseInfo>.Failure("queue_invalid");
+                failure = new Parsed<HouseInfo>.Failure(DtekFailure.QueueInvalid);
                 return false;
             }
 
@@ -77,12 +77,12 @@ internal static class AddressParser
             }
             catch (ArgumentException)
             {
-                failure = new Parsed<HouseInfo>.Failure("queue_invalid");
+                failure = new Parsed<HouseInfo>.Failure(DtekFailure.QueueInvalid);
                 return false;
             }
         }
 
-        failure = new Parsed<HouseInfo>.Failure("no_queues");
+        failure = new Parsed<HouseInfo>.Failure(DtekFailure.NoQueues);
         return found.Count > 0;
     }
 
@@ -95,14 +95,14 @@ internal static class AddressParser
         var start = TextOf(house, "start_date");
         var end = TextOf(house, "end_date");
         outage = null;
-        failure = new Parsed<HouseInfo>.Failure("bad_date");
+        failure = new Parsed<HouseInfo>.Failure(DtekFailure.BadDate);
 
         if (reason.Length == 0 && start.Length == 0 && end.Length == 0)
             return true;
 
         if (!TryParseDate(start, out var startDate))
         {
-            failure = new Parsed<HouseInfo>.Failure("bad_date", start);
+            failure = new Parsed<HouseInfo>.Failure(DtekFailure.BadDate, start);
             return false;
         }
 
@@ -111,7 +111,7 @@ internal static class AddressParser
         {
             if (!TryParseDate(end, out var parsedEnd))
             {
-                failure = new Parsed<HouseInfo>.Failure("bad_date", end);
+                failure = new Parsed<HouseInfo>.Failure(DtekFailure.BadDate, end);
                 return false;
             }
 

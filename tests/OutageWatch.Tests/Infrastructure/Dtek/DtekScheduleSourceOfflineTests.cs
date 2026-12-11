@@ -63,7 +63,7 @@ public class DtekScheduleSourceOfflineTests
 
     [Fact(Explicit = true)]
     [Trait("Browser", "offline")]
-    public async Task GetAsync_PageLoadAlwaysFails_RetriesThenReturnsFailed()
+    public async Task GetAsync_PageLoadAlwaysFails_RetriesThenReturnsUnavailable()
     {
         var loads = 0;
 
@@ -73,7 +73,7 @@ public class DtekScheduleSourceOfflineTests
             return route.AbortAsync();
         });
 
-        Assert.Equal(new SourceResult.Failed("browser_failed"), result);
+        Assert.Equal(new SourceResult.Unavailable("browser_failed"), result);
         Assert.Equal(Attempts, loads);
     }
 

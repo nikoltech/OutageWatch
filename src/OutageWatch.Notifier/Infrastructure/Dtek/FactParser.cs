@@ -21,7 +21,7 @@ internal static class FactParser
         }
         catch (JsonException)
         {
-            return Fail("fact_unreadable");
+            return Fail(DtekFailure.FactUnreadable);
         }
     }
 
@@ -33,18 +33,18 @@ internal static class FactParser
             || !root.TryGetProperty("today", out var todayKey)
             || !todayKey.TryGetInt64(out var todayUnix)
             || DateOf(todayUnix, zone) is not { } todayDate)
-            return Fail("fact_unreadable");
+            return Fail(DtekFailure.FactUnreadable);
 
         var update = root.TryGetProperty("update", out var updateElement) && updateElement.ValueKind == JsonValueKind.String
             ? updateElement.GetString()!
             : "";
 
         if (!DateTime.TryParseExact(update, UpdateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var updatedAt))
-            return Fail("bad_date", update);
+            return Fail(DtekFailure.BadDate, update);
 
         var days = DaysOf(data, zone);
         if (!days.TryGetValue(todayDate, out var todayElement))
-            return Fail("today_missing");
+            return Fail(DtekFailure.TodayMissing);
 
         var hasTomorrow = days.TryGetValue(todayDate.AddDays(1), out var tomorrowElement);
         List<QueueSchedule> schedules = [];
@@ -89,10 +89,10 @@ internal static class FactParser
         if (day.ValueKind != JsonValueKind.Object
             || !day.TryGetProperty(queue.Value, out var hours)
             || hours.ValueKind != JsonValueKind.Object)
-            return new Parsed<DaySchedule>.Failure("queue_missing");
+            return new Parsed<DaySchedule>.Failure(DtekFailure.QueueMissing);
 
         if (hours.EnumerateObject().Count() != HoursPerDay)
-            return new Parsed<DaySchedule>.Failure("bad_hours");
+            return new Parsed<DaySchedule>.Failure(DtekFailure.BadHours);
 
         var slots = new HourSlot[HoursPerDay];
 
@@ -100,10 +100,10 @@ internal static class FactParser
         {
             if (!hours.TryGetProperty(hour.ToString(CultureInfo.InvariantCulture), out var value)
                 || value.ValueKind != JsonValueKind.String)
-                return new Parsed<DaySchedule>.Failure("bad_hours");
+                return new Parsed<DaySchedule>.Failure(DtekFailure.BadHours);
 
             if (SlotOf(value.GetString()) is not { } slot)
-                return new Parsed<DaySchedule>.Failure("bad_hour_value");
+                return new Parsed<DaySchedule>.Failure(DtekFailure.BadHourValue);
 
             slots[hour - 1] = slot;
         }

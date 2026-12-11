@@ -28,10 +28,13 @@ public class DtekScheduleSourceLiveTests
         Assert.True(ok.Snapshot.Queues.Count >= 1, "The snapshot has no queues.");
     }
 
-    // a Failed reason is a code without personal data; any other result is named by its type only
-    private static string Describe(SourceResult result) => result is SourceResult.Failed failed
-        ? $"Failed: {failed.Reason}"
-        : result.GetType().Name;
+    // a failure reason is a code without personal data; any other result is named by its type only
+    private static string Describe(SourceResult result) => result switch
+    {
+        SourceResult.Failed failed => $"Failed: {failed.Reason}",
+        SourceResult.Unavailable unavailable => $"Unavailable: {unavailable.Reason}",
+        _ => result.GetType().Name,
+    };
 
     private static Dictionary<string, string> ReadSettings()
     {
