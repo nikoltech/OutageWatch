@@ -220,25 +220,27 @@ public class MessageTextBuilderScheduleTests
     }
 
     [Fact]
-    public void Build_AddressOutageStarted_MarksTheLineNewAndListsIt()
+    public void Build_AddressOutageStarted_ListsItWithoutMarkingTheLine()
     {
         var snapshot = Schedules.SnapshotOf(AfternoonOutage, addressOutage: Schedules.Outage);
 
         var text = Build(Changed(snapshot, [new AddressOutageChanged(null, Schedules.Outage)], LocalAt(15, 40)));
 
-        Assert.Contains("\n⚠️ [h:Відключення] · ❗нове\nReason A\n\n", text);
+        Assert.Contains("\n⚠️ [h:Відключення]\nReason A\n\n", text);
+        Assert.DoesNotContain("❗", text);
         Assert.Contains("\n┃ • Відключення за адресою: нове", text);
     }
 
     [Fact]
-    public void Build_AddressOutageChanged_MarksTheLineChangedAndListsIt()
+    public void Build_AddressOutageChanged_ListsItWithoutMarkingTheLine()
     {
         var snapshot = Schedules.SnapshotOf(AfternoonOutage, addressOutage: Schedules.Outage);
         var previous = Schedules.Outage with { Reason = "Reason B" };
 
         var text = Build(Changed(snapshot, [new AddressOutageChanged(previous, Schedules.Outage)], LocalAt(15, 40)));
 
-        Assert.Contains("\n⚠️ [h:Відключення] · ❗змінилося\nReason A\n\n", text);
+        Assert.Contains("\n⚠️ [h:Відключення]\nReason A\n\n", text);
+        Assert.DoesNotContain("❗", text);
         Assert.Contains("\n┃ • Відключення за адресою: змінилося", text);
     }
 

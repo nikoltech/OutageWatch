@@ -64,25 +64,13 @@ internal static class ScheduleText
         yield return TextLine.Of($"ДТЕК Одеса, оновлено {TextFormat.Date(snapshot.UpdatedAt)} о {TextFormat.Time(snapshot.UpdatedAt)}", SpanRole.Muted);
     }
 
-    private static IReadOnlyList<TextLine> AddressLines(AddressOutage? outage, IReadOnlyList<ScheduleChange> changes)
+    private static IReadOnlyList<TextLine> AddressLines(AddressOutage? outage)
     {
         if (outage is null)
             return [];
 
-        var change = changes.OfType<AddressOutageChanged>().FirstOrDefault();
         var until = outage.End is { } end ? $" до {TextFormat.Time(end)} {TextFormat.Date(end)}" : "";
-        var mark = change switch
-        {
-            { Previous: null } => $"{Separator}{ChangeMark}нове",
-            not null => $"{Separator}{ChangeMark}змінилося",
-            _ => "",
-        };
-
-        TextLine summary = new([
-            new TextSpan("⚠️ ", SpanRole.Normal),
-            new TextSpan($"Відключення{until}", SpanRole.Heading),
-            new TextSpan(mark, SpanRole.Normal),
-        ]);
+        TextLine summary = new([new TextSpan("⚠️ ", SpanRole.Normal), new TextSpan($"Відключення{until}", SpanRole.Heading)]);
 
         return [summary, TextLine.Of(outage.Reason)];
     }
@@ -99,7 +87,7 @@ internal static class ScheduleText
 
         yield return TextLine.Of(heading, SpanRole.Heading);
 
-        var address = AddressLines(outage, changes);
+        var address = AddressLines(outage);
 
         if (address.Count > 0)
         {
