@@ -1,7 +1,6 @@
 # Run from this folder; .env holds Dtek__AddressForm and Dtek__House (see context/configuration.md).
 # docker compose run --rm --build notifier
-# docker compose run --rm --build live-test
-# docker compose run --rm --build offline-test
+# Test services live in compose.test.yaml.
 services:
   notifier:
     build:
@@ -15,23 +14,3 @@ services:
     environment:
       - Dtek__AddressForm
       - Dtek__House
-
-  live-test:
-    build:
-      context: .
-      dockerfile: src/OutageWatch.Notifier/Dockerfile
-      target: live-test
-    image: outagewatch-live-test
-    env_file:
-      - path: .env
-        required: false
-    environment:
-      - Dtek__AddressForm
-      - Dtek__House
-
-  offline-test:
-    build:
-      context: .
-      dockerfile: src/OutageWatch.Notifier/Dockerfile
-      target: offline-test
-    image: outagewatch-offline-test

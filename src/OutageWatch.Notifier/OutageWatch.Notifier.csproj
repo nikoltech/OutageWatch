@@ -7,6 +7,12 @@
     <Nullable>enable</Nullable>
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
     <DockerfileContext>..\..</DockerfileContext>
+    <UserSecretsId>8e89ba4c-258c-46d0-b3d5-b93a4c281808</UserSecretsId>
+  </PropertyGroup>
+
+  <!-- Visual Studio fast-mode debugging runs this Windows build in a Linux container. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <PlaywrightPlatform>win;linux-x64</PlaywrightPlatform>
   </PropertyGroup>
 
   <ItemGroup>

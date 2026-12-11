@@ -1,3 +1,8 @@
+# The tag must match the Microsoft.Playwright package version: the image ships the matching Chromium.
+# Visual Studio fast-mode debugging runs the app in the stage named base.
+FROM mcr.microsoft.com/playwright/dotnet:v1.65.2-noble AS base
+WORKDIR /app
+
 # The SDK tag must match global.json: the floating 10.0 tag can lag behind the pinned SDK.
 FROM mcr.microsoft.com/dotnet/sdk:10.0.400 AS build
 ARG BUILD_CONFIGURATION=Release
@@ -8,9 +13,7 @@ RUN dotnet restore "./src/OutageWatch.Notifier/OutageWatch.Notifier.csproj"
 COPY . .
 RUN dotnet publish "./src/OutageWatch.Notifier/OutageWatch.Notifier.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
 
-# The tag must match the Microsoft.Playwright package version: the image ships the matching Chromium.
-FROM mcr.microsoft.com/playwright/dotnet:v1.65.2-noble AS final
-WORKDIR /app
+FROM base AS final
 COPY --from=build /app/publish .
 ENTRYPOINT ["dotnet", "OutageWatch.Notifier.dll"]
 

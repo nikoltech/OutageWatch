@@ -9,7 +9,7 @@ namespace OutageWatch.Tests.Infrastructure.Dtek;
 
 /// <summary>
 /// DtekScheduleSourceOfflineTests drive the real browser code against a recording of the DTEK page.
-/// They need Chromium, so they run only in the Playwright image: <c>docker compose run --rm --build offline-test</c>.
+/// They need Chromium, so they run only in the Playwright image: <c>docker compose -f compose.test.yaml run --rm --build offline-test</c>.
 /// </summary>
 public class DtekScheduleSourceOfflineTests
 {
