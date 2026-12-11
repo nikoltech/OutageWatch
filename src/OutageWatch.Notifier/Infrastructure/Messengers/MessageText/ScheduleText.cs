@@ -64,7 +64,7 @@ internal static class ScheduleText
         yield return TextLine.Of($"ДТЕК Одеса, оновлено {TextFormat.Date(snapshot.UpdatedAt)} о {TextFormat.Time(snapshot.UpdatedAt)}", SpanRole.Muted);
     }
 
-    private static IEnumerable<TextLine> AddressLines(AddressOutage? outage, IReadOnlyList<ScheduleChange> changes)
+    private static IReadOnlyList<TextLine> AddressLines(AddressOutage? outage, IReadOnlyList<ScheduleChange> changes)
     {
         if (outage is null)
             return [];
@@ -99,8 +99,15 @@ internal static class ScheduleText
 
         yield return TextLine.Of(heading, SpanRole.Heading);
 
-        foreach (var line in AddressLines(outage, changes))
-            yield return line;
+        var address = AddressLines(outage, changes);
+
+        if (address.Count > 0)
+        {
+            yield return TextLine.Blank;
+
+            foreach (var line in address)
+                yield return line;
+        }
 
         yield return TextLine.Blank;
 
