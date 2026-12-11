@@ -1,8 +1,9 @@
 using OutageWatch.Core.Domain;
 using OutageWatch.Notifier.Infrastructure.Dtek;
+using OutageWatch.Notifier.Infrastructure.Dtek.Parsing;
 using OutageWatch.Tests.TestSupport;
 
-namespace OutageWatch.Tests.Infrastructure.Dtek;
+namespace OutageWatch.Tests.Infrastructure.Dtek.Parsing;
 
 public class AddressParserTests
 {

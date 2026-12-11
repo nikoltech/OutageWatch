@@ -1,8 +1,9 @@
 using OutageWatch.Core.Domain;
 using OutageWatch.Notifier.Infrastructure.Dtek;
+using OutageWatch.Notifier.Infrastructure.Dtek.Parsing;
 using OutageWatch.Tests.TestSupport;
 
-namespace OutageWatch.Tests.Infrastructure.Dtek;
+namespace OutageWatch.Tests.Infrastructure.Dtek.Parsing;
 
 public class SnapshotParserTests
 {
@@ -19,7 +20,7 @@ public class SnapshotParserTests
         var fact = DtekFiles.Fact(TodayKey, [TodayKey], ["GPV9.1", "GPV9.2", "GPV9.3"]);
         var raw = new RawPage("", fact.ToJsonString(), DtekFiles.ReadAddress());
 
-        var result = SnapshotParser.Parse(raw, House);
+        var result = SnapshotParser.Parse(raw, House, Zones.Kyiv);
 
         var snapshot = Assert.IsType<Parsed<Snapshot>.Success>(result).Value;
         Assert.Equal(HouseQueues, snapshot.Queues.Select(queue => queue.Queue.Value));
@@ -33,7 +34,7 @@ public class SnapshotParserTests
         var fact = DtekFiles.Fact(TodayKey, [TodayKey], ["GPV9.3"]);
         var raw = new RawPage("", fact.ToJsonString(), DtekFiles.ReadAddress());
 
-        var result = SnapshotParser.Parse(raw, "22А,24");
+        var result = SnapshotParser.Parse(raw, "22А,24", Zones.Kyiv);
 
         Assert.NotNull(Assert.IsType<Parsed<Snapshot>.Success>(result).Value.AddressOutage);
     }
@@ -41,7 +42,7 @@ public class SnapshotParserTests
     [Fact]
     public void Parse_PageWithoutFactButWithWafMarker_ReturnsBlocked()
     {
-        var result = SnapshotParser.Parse(new RawPage(WafPage, null, ""), House);
+        var result = SnapshotParser.Parse(new RawPage(WafPage, null, ""), House, Zones.Kyiv);
 
         Assert.IsType<Parsed<Snapshot>.Blocked>(result);
     }
@@ -49,7 +50,7 @@ public class SnapshotParserTests
     [Fact]
     public void Parse_PageWithScheduleMarkupButNoFact_ReturnsScheduleMissing()
     {
-        var result = SnapshotParser.Parse(new RawPage(PageWithoutFact, null, ""), House);
+        var result = SnapshotParser.Parse(new RawPage(PageWithoutFact, null, ""), House, Zones.Kyiv);
 
         Assert.IsType<Parsed<Snapshot>.ScheduleMissing>(result);
     }
@@ -57,7 +58,7 @@ public class SnapshotParserTests
     [Fact]
     public void Parse_PageWithoutFactAndWithoutWafMarker_ReturnsScheduleMissing()
     {
-        var result = SnapshotParser.Parse(new RawPage("<html></html>", null, ""), House);
+        var result = SnapshotParser.Parse(new RawPage("<html></html>", null, ""), House, Zones.Kyiv);
 
         Assert.IsType<Parsed<Snapshot>.ScheduleMissing>(result);
     }
@@ -67,7 +68,7 @@ public class SnapshotParserTests
     {
         var fact = DtekFiles.Fact(TodayKey, [TodayKey], HouseQueues);
 
-        var result = SnapshotParser.Parse(new RawPage("", fact.ToJsonString(), WafPage), House);
+        var result = SnapshotParser.Parse(new RawPage("", fact.ToJsonString(), WafPage), House, Zones.Kyiv);
 
         Assert.IsType<Parsed<Snapshot>.Blocked>(result);
     }
@@ -78,7 +79,7 @@ public class SnapshotParserTests
         var fact = DtekFiles.Fact(TodayKey, [TodayKey], HouseQueues);
         var raw = new RawPage("", fact.ToJsonString(), DtekFiles.ReadAddress());
 
-        var result = SnapshotParser.Parse(raw, "22");
+        var result = SnapshotParser.Parse(raw, "22", Zones.Kyiv);
 
         Assert.Equal("house_missing", Assert.IsType<Parsed<Snapshot>.Failure>(result).Reason);
     }
@@ -89,7 +90,7 @@ public class SnapshotParserTests
         var fact = DtekFiles.Fact(TodayKey, [TodayKey], ["GPV9.1"]);
         var raw = new RawPage("", fact.ToJsonString(), DtekFiles.ReadAddress());
 
-        var result = SnapshotParser.Parse(raw, House);
+        var result = SnapshotParser.Parse(raw, House, Zones.Kyiv);
 
         Assert.Equal("queue_missing", Assert.IsType<Parsed<Snapshot>.Failure>(result).Reason);
     }
@@ -100,7 +101,7 @@ public class SnapshotParserTests
         var fact = DtekFiles.Fact(TodayKey, [TodayKey], ["GPV9.1"]);
         var raw = new RawPage("", fact.ToJsonString(), DtekFiles.ReadAddress());
 
-        var result = SnapshotParser.Parse(raw, "11");
+        var result = SnapshotParser.Parse(raw, "11", Zones.Kyiv);
 
         Assert.Equal("2031-03-10 08:00", Assert.IsType<Parsed<Snapshot>.Failure>(result).RejectedDate);
     }

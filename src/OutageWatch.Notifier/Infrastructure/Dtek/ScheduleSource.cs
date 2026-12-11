@@ -4,6 +4,8 @@ using Microsoft.Extensions.Options;
 using Microsoft.Playwright;
 using OutageWatch.Core.Application;
 using OutageWatch.Core.Domain;
+using OutageWatch.Notifier.Infrastructure.Dtek.Browser;
+using OutageWatch.Notifier.Infrastructure.Dtek.Parsing;
 using Polly;
 using Polly.CircuitBreaker;
 using Polly.RateLimiting;
@@ -12,19 +14,14 @@ using Polly.Timeout;
 
 namespace OutageWatch.Notifier.Infrastructure.Dtek;
 
-internal sealed class DtekScheduleSource(
+internal sealed class ScheduleSource(
     IOptions<DtekOptions> options,
+    IOptions<ScheduleOptions> schedule,
     IPageSetup pageSetup,
     ResiliencePipelineProvider<string> pipelines,
-    ILogger<DtekScheduleSource> logger) : IScheduleSource
+    ILogger<ScheduleSource> logger) : IScheduleSource
 {
     public const string PipelineName = "dtek-schedule";
-
-    private const string ShutdownsUrl = "https://www.dtek-oem.com.ua/ua/shutdowns";
-
-    // both stay under the attempt timeout of AdapterResilience
-    private static readonly TimeSpan PageTimeout = TimeSpan.FromSeconds(15);
-    private static readonly TimeSpan FactTimeout = TimeSpan.FromSeconds(8);
 
     public async Task<SourceResult> GetAsync(CancellationToken ct)
     {
@@ -37,21 +34,21 @@ internal sealed class DtekScheduleSource(
         catch (BrokenCircuitException)
         {
             logger.LogWarning("DTEK circuit is open: the failures of this run stop further calls");
-            return new SourceResult.Failed("circuit_open");
+            return DtekFailure.ToResult(DtekFailure.CircuitOpen);
         }
         catch (RateLimiterRejectedException)
         {
             logger.LogWarning("DTEK request limit of this run is used up");
-            return new SourceResult.Failed("rate_limited");
+            return DtekFailure.ToResult(DtekFailure.RateLimited);
         }
         catch (Exception ex) when (IsTransient(ex))
         {
             // the type only: the message may quote the request body with the address
             logger.LogWarning("DTEK page could not be read: {ExceptionType}", ex.GetType().Name);
-            return new SourceResult.Failed("browser_failed");
+            return DtekFailure.ToResult(DtekFailure.BrowserFailed);
         }
 
-        return ToResult(SnapshotParser.Parse(raw, options.Value.House!));
+        return ToResult(SnapshotParser.Parse(raw, options.Value.House!, TimeZoneInfo.FindSystemTimeZoneById(schedule.Value.TimeZone!)));
     }
 
     public static bool IsTransient(Exception ex) =>
@@ -64,7 +61,7 @@ internal sealed class DtekScheduleSource(
         var page = await browser.NewPageAsync();
         await pageSetup.ApplyAsync(page);
 
-        await page.GotoAsync(ShutdownsUrl, new() { WaitUntil = WaitUntilState.DOMContentLoaded, Timeout = (float)options.Value.PageTimeout.TotalMilliseconds });
+        await page.GotoAsync(options.Value.Url!, new() { WaitUntil = WaitUntilState.DOMContentLoaded, Timeout = (float)options.Value.PageTimeout.TotalMilliseconds });
         ct.ThrowIfCancellationRequested();
 
         var fact = await TryReadFactAsync(page);
@@ -131,7 +128,7 @@ internal sealed class DtekScheduleSource(
                 if (failure.RejectedDate is not null)
                     logger.LogWarning("DTEK date has an unexpected format: {Date}", failure.RejectedDate);
 
-                return new SourceResult.Failed(failure.Reason);
+                return DtekFailure.ToResult(failure.Reason);
             default:
                 throw new UnreachableException();
         }

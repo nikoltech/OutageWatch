@@ -3,15 +3,16 @@ using OutageWatch.Core.Application;
 using OutageWatch.Core.Domain;
 using OutageWatch.Notifier.Hosting;
 using OutageWatch.Notifier.Infrastructure.Dtek;
+using OutageWatch.Notifier.Infrastructure.Dtek.Browser;
 using OutageWatch.Tests.TestSupport;
 
 namespace OutageWatch.Tests.Infrastructure.Dtek;
 
 /// <summary>
-/// DtekScheduleSourceOfflineTests drive the real browser code against a recording of the DTEK page.
+/// ScheduleSourceOfflineTests drive the real browser code against a recording of the DTEK page.
 /// They need Chromium, so they run only in the Playwright image: <c>docker compose -f compose.test.yaml run --rm --build offline-test</c>.
 /// </summary>
-public class DtekScheduleSourceOfflineTests
+public class ScheduleSourceOfflineTests
 {
     private const string AddressForm = "city=made-up&street=made-up";
     private const string HouseWithTwoQueues = "5";
@@ -63,7 +64,7 @@ public class DtekScheduleSourceOfflineTests
 
     [Fact(Explicit = true)]
     [Trait("Browser", "offline")]
-    public async Task GetAsync_PageLoadAlwaysFails_RetriesThenReturnsFailed()
+    public async Task GetAsync_PageLoadAlwaysFails_RetriesThenReturnsUnavailable()
     {
         var loads = 0;
 
@@ -73,7 +74,7 @@ public class DtekScheduleSourceOfflineTests
             return route.AbortAsync();
         });
 
-        Assert.Equal(new SourceResult.Failed("browser_failed"), result);
+        Assert.Equal(new SourceResult.Unavailable("browser_failed"), result);
         Assert.Equal(Attempts, loads);
     }
 

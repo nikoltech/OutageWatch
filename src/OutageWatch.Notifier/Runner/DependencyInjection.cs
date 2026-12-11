@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using OutageWatch.Notifier.Configuration;
 
@@ -12,7 +11,6 @@ public static class DependencyInjection
     {
         services.AddValidatedOptions<RunOptions>(config, RunOptions.SectionName);
         services.AddSingleton<IValidateOptions<RunOptions>, RunOptionsValidator>();
-        services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<CheckRunner>();
         return services;
     }

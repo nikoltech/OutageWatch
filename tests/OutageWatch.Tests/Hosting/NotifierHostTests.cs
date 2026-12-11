@@ -5,6 +5,7 @@ using OutageWatch.Core.Application;
 using OutageWatch.Notifier.Hosting;
 using OutageWatch.Notifier.Infrastructure;
 using OutageWatch.Notifier.Infrastructure.Dtek;
+using OutageWatch.Notifier.Infrastructure.Resilience;
 using OutageWatch.Notifier.Infrastructure.Telegram;
 using OutageWatch.Notifier.Runner;
 
@@ -146,8 +147,70 @@ public class NotifierHostTests
         Assert.Equal(TimeSpan.FromMinutes(30), options.BlockedPause);
 
         var dtek = host.Services.GetRequiredService<IOptions<DtekOptions>>().Value;
+        Assert.Equal("https://www.dtek-oem.com.ua/ua/shutdowns", dtek.Url);
         Assert.Equal(TimeSpan.FromSeconds(15), dtek.PageTimeout);
         Assert.Equal(TimeSpan.FromSeconds(8), dtek.FactTimeout);
+    }
+
+    [Fact]
+    public void Build_NothingConfigured_ReadsKyivScheduleZone()
+    {
+        using var host = BuildWithDtek([]);
+
+        var options = host.Services.GetRequiredService<IOptions<ScheduleOptions>>().Value;
+
+        Assert.Equal("Europe/Kyiv", options.TimeZone);
+    }
+
+    [Theory]
+    [InlineData("Nowhere/Made_Up")]
+    [InlineData("")]
+    public void Build_ScheduleZoneInvalid_ReportsSetting(string zone)
+    {
+        var ex = Assert.Throws<OptionsValidationException>(() => BuildWithDtek([$"--Schedule:TimeZone={zone}"]));
+
+        Assert.Contains("Schedule:TimeZone", Assert.Single(ex.Failures));
+    }
+
+    [Fact]
+    public void Build_NothingConfigured_ReadsDefaultAlertAfter()
+    {
+        using var host = BuildWithDtek([]);
+
+        var options = host.Services.GetRequiredService<IOptions<HealthOptions>>().Value;
+
+        Assert.Equal(TimeSpan.FromMinutes(30), options.AlertAfter);
+    }
+
+    [Theory]
+    [InlineData("00:00:00")]
+    [InlineData("-00:05:00")]
+    public void Build_AlertAfterNotPositive_ReportsSetting(string value)
+    {
+        var ex = Assert.Throws<OptionsValidationException>(() => BuildWithDtek([$"--Health:AlertAfter={value}"]));
+
+        Assert.Contains("Health:AlertAfter", Assert.Single(ex.Failures));
+    }
+
+    [Fact]
+    public void Build_DefaultConfiguration_RegistersSingleTimeProvider()
+    {
+        using var host = BuildWithDtek([]);
+
+        var providers = host.Services.GetServices<TimeProvider>();
+
+        Assert.Same(TimeProvider.System, Assert.Single(providers));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("not-a-url")]
+    [InlineData("http://example.test/shutdowns")]
+    public void Build_DtekUrlInvalid_ReportsSetting(string url)
+    {
+        var ex = Assert.Throws<OptionsValidationException>(() => BuildWithDtek([$"--Dtek:Url={url}"]));
+
+        Assert.Contains("Dtek:Url", Assert.Single(ex.Failures));
     }
 
     [Fact]

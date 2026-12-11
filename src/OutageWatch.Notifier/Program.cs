@@ -32,7 +32,9 @@ catch (Exception ex)
     }
     else
     {
+#pragma warning disable CA1873 // Avoid potentially expensive logging
         logger.LogCritical("{Report}", report);
+#pragma warning restore CA1873 // Avoid potentially expensive logging
     }
 
     return 1;

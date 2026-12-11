@@ -1,8 +1,9 @@
 using OutageWatch.Core.Domain;
 using OutageWatch.Notifier.Infrastructure.Dtek;
+using OutageWatch.Notifier.Infrastructure.Dtek.Parsing;
 using OutageWatch.Tests.TestSupport;
 
-namespace OutageWatch.Tests.Infrastructure.Dtek;
+namespace OutageWatch.Tests.Infrastructure.Dtek.Parsing;
 
 public class FactParserTests
 {
@@ -24,7 +25,7 @@ public class FactParserTests
         var first = new QueueId("GPV2.1");
         var second = new QueueId("GPV1.1");
 
-        var result = FactParser.Parse(DtekFiles.ReadFact(), [first, second]);
+        var result = FactParser.Parse(DtekFiles.ReadFact(), [first, second], Zones.Kyiv);
 
         var fact = Assert.IsType<Parsed<FactData>.Success>(result).Value;
         Assert.Equal([first, second], fact.Queues.Select(queue => queue.Queue));
@@ -36,7 +37,7 @@ public class FactParserTests
     [Fact]
     public void Parse_RealFixture_ReadsHourSlots()
     {
-        var result = FactParser.Parse(DtekFiles.ReadFact(), [new QueueId("GPV1.1")]);
+        var result = FactParser.Parse(DtekFiles.ReadFact(), [new QueueId("GPV1.1")], Zones.Kyiv);
 
         var today = Assert.IsType<Parsed<FactData>.Success>(result).Value.Queues[0].Today;
         Assert.Contains(new Interval(TimeSpan.FromHours(14), TimeSpan.FromHours(18), PowerState.Off), today.Intervals);
@@ -47,7 +48,7 @@ public class FactParserTests
     {
         var fact = DtekFiles.Fact(TodayKey, [TodayKey, TomorrowKey], [QueueName, OtherQueueName]);
 
-        var result = FactParser.Parse(fact.ToJsonString(), [Queue, OtherQueue]);
+        var result = FactParser.Parse(fact.ToJsonString(), [Queue, OtherQueue], Zones.Kyiv);
 
         var queues = Assert.IsType<Parsed<FactData>.Success>(result).Value.Queues;
         Assert.All(queues, queue => Assert.Equal(queue.Today.Date.AddDays(1), queue.Tomorrow?.Date));
@@ -58,7 +59,7 @@ public class FactParserTests
     {
         var fact = DtekFiles.Fact(TodayKey, [TodayKey - 86400, TodayKey, TomorrowKey, TomorrowKey + 86400], [QueueName]);
 
-        var result = FactParser.Parse(fact.ToJsonString(), [Queue]);
+        var result = FactParser.Parse(fact.ToJsonString(), [Queue], Zones.Kyiv);
 
         var schedule = Assert.Single(Assert.IsType<Parsed<FactData>.Success>(result).Value.Queues);
         Assert.Equal(schedule.Today.Date.AddDays(1), schedule.Tomorrow?.Date);
@@ -69,7 +70,7 @@ public class FactParserTests
     {
         var fact = DtekFiles.Fact(ShortDayKey, [ShortDayKey, AfterShortDayKey], [QueueName]);
 
-        var result = FactParser.Parse(fact.ToJsonString(), [Queue]);
+        var result = FactParser.Parse(fact.ToJsonString(), [Queue], Zones.Kyiv);
 
         var schedule = Assert.Single(Assert.IsType<Parsed<FactData>.Success>(result).Value.Queues);
         Assert.Equal(new DateOnly(2027, 3, 28), schedule.Today.Date);
@@ -81,7 +82,7 @@ public class FactParserTests
     {
         var fact = DtekFiles.Fact(TodayKey, [TodayKey], [QueueName]);
 
-        var result = FactParser.Parse(fact.ToJsonString(), [Queue, OtherQueue]);
+        var result = FactParser.Parse(fact.ToJsonString(), [Queue, OtherQueue], Zones.Kyiv);
 
         Assert.Equal("queue_missing", Assert.IsType<Parsed<FactData>.Failure>(result).Reason);
     }
@@ -92,7 +93,7 @@ public class FactParserTests
         var fact = DtekFiles.Fact(TodayKey, [TodayKey, TomorrowKey], [QueueName]);
         fact["data"]![TomorrowKey.ToString()]!.AsObject().Remove(QueueName);
 
-        var result = FactParser.Parse(fact.ToJsonString(), [Queue]);
+        var result = FactParser.Parse(fact.ToJsonString(), [Queue], Zones.Kyiv);
 
         Assert.Equal("queue_missing", Assert.IsType<Parsed<FactData>.Failure>(result).Reason);
     }
@@ -103,7 +104,7 @@ public class FactParserTests
         var fact = DtekFiles.Fact(TodayKey, [TodayKey], [QueueName]);
         fact["data"]![TodayKey.ToString()]![QueueName]!.AsObject().Remove("24");
 
-        var result = FactParser.Parse(fact.ToJsonString(), [Queue]);
+        var result = FactParser.Parse(fact.ToJsonString(), [Queue], Zones.Kyiv);
 
         Assert.Equal("bad_hours", Assert.IsType<Parsed<FactData>.Failure>(result).Reason);
     }
@@ -114,7 +115,7 @@ public class FactParserTests
         var fact = DtekFiles.Fact(TodayKey, [TodayKey], [QueueName]);
         fact["data"]![TodayKey.ToString()]![QueueName]!["5"] = "maybe";
 
-        var result = FactParser.Parse(fact.ToJsonString(), [Queue]);
+        var result = FactParser.Parse(fact.ToJsonString(), [Queue], Zones.Kyiv);
 
         Assert.Equal("bad_hour_value", Assert.IsType<Parsed<FactData>.Failure>(result).Reason);
     }
@@ -124,7 +125,7 @@ public class FactParserTests
     {
         var fact = DtekFiles.Fact(TodayKey, [TomorrowKey], [QueueName]);
 
-        var result = FactParser.Parse(fact.ToJsonString(), [Queue]);
+        var result = FactParser.Parse(fact.ToJsonString(), [Queue], Zones.Kyiv);
 
         Assert.Equal("today_missing", Assert.IsType<Parsed<FactData>.Failure>(result).Reason);
     }
@@ -135,7 +136,7 @@ public class FactParserTests
         const string update = "2031-03-10T12:00";
         var fact = DtekFiles.Fact(TodayKey, [TodayKey], [QueueName], update);
 
-        var result = FactParser.Parse(fact.ToJsonString(), [Queue]);
+        var result = FactParser.Parse(fact.ToJsonString(), [Queue], Zones.Kyiv);
 
         var failure = Assert.IsType<Parsed<FactData>.Failure>(result);
         Assert.Equal("bad_date", failure.Reason);
@@ -148,7 +149,7 @@ public class FactParserTests
     [InlineData("{}")]
     public void Parse_NotAFact_FailsWithFactUnreadable(string json)
     {
-        var result = FactParser.Parse(json, [Queue]);
+        var result = FactParser.Parse(json, [Queue], Zones.Kyiv);
 
         Assert.Equal("fact_unreadable", Assert.IsType<Parsed<FactData>.Failure>(result).Reason);
     }

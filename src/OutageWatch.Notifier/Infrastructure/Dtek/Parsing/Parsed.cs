@@ -1,4 +1,4 @@
-namespace OutageWatch.Notifier.Infrastructure.Dtek;
+namespace OutageWatch.Notifier.Infrastructure.Dtek.Parsing;
 
 /// <summary>Parsed is the outcome of reading one DTEK response; a Failure reason is a code that holds no personal data.</summary>
 internal abstract record Parsed<T>

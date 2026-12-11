@@ -4,9 +4,9 @@ Use case "check → compare → notify" and the ports adapters implement. Refere
 
 ## Ports
 
-- `IScheduleSource` → `SourceResult`: `Ok(Snapshot)` / `Blocked` (WAF) / `ScheduleMissing` (no schedule on the page) / `Failed(Reason)`. Expected failures are results, never exceptions; `Reason` is a code without personal data.
-- `IStateStore` — load / save the last `Snapshot` and the failure counter.
-- `INotifier` — send a `Notification` (text + buttons).
+- `IScheduleSource` → `SourceResult`: `Ok(Snapshot)` / `Blocked` (WAF) / `ScheduleMissing` (no schedule on the page) / `Unavailable(Reason)` (temporary failure) / `Failed(Reason)` (permanent). Expected failures are results, never exceptions; `Reason` is a code without personal data.
+- `IStateStore` — `LoadAsync` (null: no state yet) / `SaveAsync` of `CheckState` (last `Snapshot`, `FailingSince`, `Alerted`); failures are exceptions; nothing store-specific.
+- `INotifier` — `SendAsync(Notification)` → `bool`: `Notification` is data without markup, each with `CheckedAt`; `false` is an expected send failure, anything else throws.
 - `IMessageFormatter` — message text for one channel; data (intervals, state) is shared, only rendering differs.
 - `IRenderer` — deferred together with images; don't add it yet.
 
@@ -14,4 +14,5 @@ Use case "check → compare → notify" and the ports adapters implement. Refere
 
 - `CheckScheduleUseCase` (entry point `ICheckSchedule`) orchestrates one check per run.
 - Save state only after a successful send (idempotency): a failed send must lead to a resend on the next run.
-- `HealthPolicy`: exactly one "source unavailable" message when failures start and one "recovered" message when they end; driven by the failure counter in state.
+- `HealthPolicy`: pure decision (`FailingSince`, `Alerted`, result, now) → new streak and an optional message: `Failed` is announced at once, temporary failures after `Health:AlertAfter`, recovery once after an announced streak.
+- Time: the use case reads the clock only through `TimeProvider`; Application knows no time zone.

@@ -17,6 +17,9 @@ public abstract record SourceResult
     /// <summary>ScheduleMissing means the page came without a schedule.</summary>
     public sealed record ScheduleMissing : SourceResult;
 
-    /// <summary>Failed carries a reason code that holds no address, house or queue.</summary>
+    /// <summary>Unavailable is a temporary failure; the reason is a code that holds no address, house or queue.</summary>
+    public sealed record Unavailable(string Reason) : SourceResult;
+
+    /// <summary>Failed is a permanent failure; the reason is a code that holds no address, house or queue.</summary>
     public sealed record Failed(string Reason) : SourceResult;
 }

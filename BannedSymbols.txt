@@ -1,0 +1,7 @@
+P:System.DateTime.Now;Use TimeProvider.GetUtcNow()
+P:System.DateTime.UtcNow;Use TimeProvider.GetUtcNow()
+P:System.DateTime.Today;Use TimeProvider.GetUtcNow()
+P:System.DateTimeOffset.Now;Use TimeProvider.GetUtcNow()
+P:System.DateTimeOffset.UtcNow;Use TimeProvider.GetUtcNow()
+M:System.TimeProvider.GetLocalNow;Convert with Schedule:TimeZone instead
+P:System.TimeZoneInfo.Local;Convert with Schedule:TimeZone instead
