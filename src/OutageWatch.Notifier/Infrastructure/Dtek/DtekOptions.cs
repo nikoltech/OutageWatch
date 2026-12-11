@@ -7,6 +7,9 @@ public sealed class DtekOptions
 {
     public const string SectionName = "Dtek";
 
+    /// <summary>Url is the page of DTEK with the schedule; it must be an absolute https address.</summary>
+    public string? Url { get; set; }
+
     /// <summary>AddressForm is the urlencoded body of the <c>getHomeNum</c> request: city and street, no <c>updateFact</c>.</summary>
     public string? AddressForm { get; set; }
 
@@ -23,6 +26,9 @@ internal sealed class DtekOptionsValidator(IOptions<ResilienceOptions> resilienc
     public ValidateOptionsResult Validate(string? name, DtekOptions options)
     {
         List<string> failures = [];
+
+        if (!Uri.TryCreate(options.Url, UriKind.Absolute, out var url) || url.Scheme != Uri.UriSchemeHttps)
+            failures.Add($"{DtekOptions.SectionName}:{nameof(DtekOptions.Url)} must be an absolute https address");
 
         if (string.IsNullOrWhiteSpace(options.AddressForm))
             failures.Add(Required(nameof(DtekOptions.AddressForm)));

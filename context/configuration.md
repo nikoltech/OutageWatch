@@ -1,7 +1,7 @@
 # Конфігурація, стійкість, exit codes
 
 - **Рівні:** як у `.claude/rules/dotnet/composition.md`; змінні оточення в Actions — з GitHub Secrets.
-- **ДТЕК:** секція `Dtek`: `AddressForm` (тіло запиту за адресою), `House` (ключ будинку як у базі ДТЕК); обидва обов'язкові, лише з Secrets / `.env`. `PageTimeout` 15 с, `FactTimeout` 8 с — кожен менший за `Resilience:AttemptTimeout`. У змінних оточення й `.env` — `Dtek__AddressForm`, `Dtek__House`; `compose.yaml` читає `.env` у корені.
+- **ДТЕК:** секція `Dtek`: `Url` (сторінка з графіком, абсолютна `https`; за замовчуванням у `appsettings.json`, не секрет), `AddressForm` (тіло запиту за адресою), `House` (ключ будинку як у базі ДТЕК); обидва обов'язкові, лише з Secrets / `.env`. `PageTimeout` 15 с, `FactTimeout` 8 с — кожен менший за `Resilience:AttemptTimeout`. У змінних оточення й `.env` — `Dtek__AddressForm`, `Dtek__House`; `compose.yaml` читає `.env` у корені.
 - **Значення за замовчуванням:** лише в `appsettings.json` — там усі налаштування, крім секретів; класи Options їх не дублюють.
 - **Графік:** секція `Schedule`: `TimeZone` (`Europe/Kyiv`) — пояс, у якому ДТЕК публікує графік; обов'язкова, пояс має існувати.
 - **Здоров'я:** секція `Health`: `AlertAfter` 30 хв — як довго тимчасовий збій (`Blocked`, `ScheduleMissing`, `Unavailable`) триває до повідомлення; більше нуля. `Failed` повідомляється одразу.

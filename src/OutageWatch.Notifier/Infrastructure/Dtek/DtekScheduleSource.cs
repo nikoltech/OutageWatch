@@ -23,8 +23,6 @@ internal sealed class DtekScheduleSource(
 {
     public const string PipelineName = "dtek-schedule";
 
-    private const string ShutdownsUrl = "https://www.dtek-oem.com.ua/ua/shutdowns";
-
     public async Task<SourceResult> GetAsync(CancellationToken ct)
     {
         RawPage raw;
@@ -63,7 +61,7 @@ internal sealed class DtekScheduleSource(
         var page = await browser.NewPageAsync();
         await pageSetup.ApplyAsync(page);
 
-        await page.GotoAsync(ShutdownsUrl, new() { WaitUntil = WaitUntilState.DOMContentLoaded, Timeout = (float)options.Value.PageTimeout.TotalMilliseconds });
+        await page.GotoAsync(options.Value.Url!, new() { WaitUntil = WaitUntilState.DOMContentLoaded, Timeout = (float)options.Value.PageTimeout.TotalMilliseconds });
         ct.ThrowIfCancellationRequested();
 
         var fact = await TryReadFactAsync(page);

@@ -147,6 +147,7 @@ public class NotifierHostTests
         Assert.Equal(TimeSpan.FromMinutes(30), options.BlockedPause);
 
         var dtek = host.Services.GetRequiredService<IOptions<DtekOptions>>().Value;
+        Assert.Equal("https://www.dtek-oem.com.ua/ua/shutdowns", dtek.Url);
         Assert.Equal(TimeSpan.FromSeconds(15), dtek.PageTimeout);
         Assert.Equal(TimeSpan.FromSeconds(8), dtek.FactTimeout);
     }
@@ -199,6 +200,17 @@ public class NotifierHostTests
         var providers = host.Services.GetServices<TimeProvider>();
 
         Assert.Same(TimeProvider.System, Assert.Single(providers));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("not-a-url")]
+    [InlineData("http://example.test/shutdowns")]
+    public void Build_DtekUrlInvalid_ReportsSetting(string url)
+    {
+        var ex = Assert.Throws<OptionsValidationException>(() => BuildWithDtek([$"--Dtek:Url={url}"]));
+
+        Assert.Contains("Dtek:Url", Assert.Single(ex.Failures));
     }
 
     [Fact]
