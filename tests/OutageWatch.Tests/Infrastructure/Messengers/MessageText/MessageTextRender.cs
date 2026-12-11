@@ -4,11 +4,17 @@ namespace OutageWatch.Tests.Infrastructure.Messengers.MessageText;
 
 internal static class MessageTextRender
 {
-    /// <summary>Plain renders lines separated by newlines, with past spans as [p:…] and current spans as [c:…].</summary>
-    public static string Plain(StyledText text) => string.Join('\n', text.Lines.Select(Line));
+    private const string CollapsiblePrefix = "┃ ";
+
+    /// <summary>Plain renders lines separated by newlines: headings as [h:…], past as [p:…], current as [c:…], collapsible lines after ┃.</summary>
+    public static string Plain(StyledText text) => string.Join('\n', text.Blocks.SelectMany(Lines));
+
+    private static IEnumerable<string> Lines(TextBlock block) =>
+        block.Lines.Select(line => (block.Collapsible ? CollapsiblePrefix : "") + Line(line));
 
     private static string Line(TextLine line) => string.Concat(line.Spans.Select(span => span.Role switch
     {
+        SpanRole.Heading => $"[h:{span.Text}]",
         SpanRole.Past => $"[p:{span.Text}]",
         SpanRole.Current => $"[c:{span.Text}]",
         _ => span.Text,

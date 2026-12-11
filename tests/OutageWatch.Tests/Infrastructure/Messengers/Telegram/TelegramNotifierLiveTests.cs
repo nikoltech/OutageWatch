@@ -12,7 +12,7 @@ public class TelegramNotifierLiveTests
     private const string ChatIdKey = "Telegram__ChatId";
     private static readonly DateTimeOffset CheckedAt = new(2031, 3, 10, 15, 40, 0, TimeSpan.FromHours(2));
 
-    // sends one message into the real chat: two queues, past and current intervals, every kind of change and the button
+    // sends one message into the real chat: two shown queues of three, past and current intervals, marks, the folded change list and the button
     [Fact(Explicit = true)]
     [Trait("Telegram", "live")]
     public async Task SendAsync_RealChat_DeliversTheScheduleMessage()
@@ -38,7 +38,11 @@ public class TelegramNotifierLiveTests
     {
         var today = Schedules.Day(Schedules.FirstDay, (16, HourSlot.Second), (17, HourSlot.No), (18, HourSlot.No));
         var tomorrow = Schedules.DayOff(Schedules.SecondDay, 8, 9);
-        var outage = new AddressOutage("A < B & C", "Reason", new DateTime(2031, 3, 10, 8, 0, 0), new DateTime(2031, 3, 11, 18, 0, 0));
+        var outage = new AddressOutage(
+            "2",
+            "Стабілізаційне відключення (Згідно графіку погодинних відключень)",
+            new DateTime(2031, 3, 10, 8, 0, 0),
+            new DateTime(2031, 3, 11, 18, 0, 0));
         var snapshot = Schedules.SnapshotOf(
             [
                 Schedules.QueueOf(today, tomorrow),
@@ -51,7 +55,7 @@ public class TelegramNotifierLiveTests
             new OutageChanged(Schedules.Queue, Schedules.FirstDay, Schedules.Off(15.5, 20), Schedules.Off(15.5, 18)),
             new OutageRemoved(Schedules.Queue, Schedules.FirstDay, Schedules.Off(21, 22)),
             new DayPublished(Schedules.Queue, Schedules.SecondDay),
-            new OutageAdded(Schedules.Queue, Schedules.SecondDay, Schedules.Off(7, 9)),
+            new OutageRemoved(Schedules.OtherQueue, Schedules.SecondDay, Schedules.Off(21, 22)),
             new AddressOutageChanged(null, outage),
             new OutageAdded(Schedules.ThirdQueue, Schedules.FirstDay, Schedules.Off(15.5, 18)),
         ];

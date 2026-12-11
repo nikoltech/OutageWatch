@@ -2,101 +2,122 @@ using OutageWatch.Core.Domain;
 
 namespace OutageWatch.Notifier.Infrastructure.Messengers.MessageText;
 
-/// <summary>ScheduleText words the schedule message: the state now, the days of the first two queues and what changed.</summary>
+/// <summary>ScheduleText words the schedule message: the state now, the days of the first two queues, then the list of changes.</summary>
 internal static class ScheduleText
 {
     private const int ShownQueues = 2;
+    private const string ChangeMark = "❗";
+    private const string Separator = " · ";
     private static readonly TimeSpan EndOfDay = TimeSpan.FromHours(24);
 
-    private readonly record struct Moment(DateOnly Date, TimeSpan Time);
+    private readonly record struct State(PowerState Power, string Until);
 
     public static StyledText Current(Snapshot snapshot, DateTimeOffset checkedAt, TimeZoneInfo zone) =>
-        Build("📅 Графік відключень", snapshot, [], MomentOf(checkedAt, zone));
+        Build("📅 Графік відключень", snapshot, [], Moment.Of(checkedAt, zone), withChangeList: false);
 
     public static StyledText Changed(
         Snapshot snapshot,
         IReadOnlyList<ScheduleChange> changes,
         DateTimeOffset checkedAt,
-        TimeZoneInfo zone)
+        TimeZoneInfo zone) =>
+        Build("📅 Графік змінився", snapshot, changes, Moment.Of(checkedAt, zone), withChangeList: true);
+
+    private static StyledText Build(
+        string title,
+        Snapshot snapshot,
+        IReadOnlyList<ScheduleChange> changes,
+        Moment moment,
+        bool withChangeList)
     {
-        var moment = MomentOf(checkedAt, zone);
-
-        return Build($"📅 Графік змінився · {TextFormat.DateWithWeekday(moment.Date)}", snapshot, changes, moment);
-    }
-
-    private static StyledText Build(string title, Snapshot snapshot, IReadOnlyList<ScheduleChange> changes, Moment moment)
-    {
-        List<TextLine> lines = [TextLine.Of(title)];
-        lines.AddRange(AddressLines(snapshot.AddressOutage, changes));
-
         var shown = snapshot.Queues.Take(ShownQueues).ToArray();
+        var summary = withChangeList ? ChangeSummary.Lines(shown, changes, moment) : [];
+        List<TextLine> main = [];
+
+        if (shown.Length == 1 && StateNow(shown[0], moment) is { } state)
+            main.Add(new TextLine([new TextSpan($"{Marker(state.Power)} ", SpanRole.Normal), new TextSpan(Sentence(state), SpanRole.Heading)]));
+
+        main.Add(TextLine.Of($"{title}{Separator}{TextFormat.DateWithWeekday(moment.Date)}"));
+        main.AddRange(AddressLines(snapshot.AddressOutage, changes));
 
         foreach (var queue in shown)
         {
-            lines.Add(TextLine.Blank);
-            lines.AddRange(QueueLines(queue, changes, moment));
+            main.Add(TextLine.Blank);
+            main.AddRange(QueueLines(queue, changes, moment, includeState: shown.Length > 1));
         }
 
-        lines.AddRange(OtherQueuesLines(snapshot, shown, changes));
-        lines.Add(TextLine.Blank);
-        lines.Add(TextLine.Of($"ДТЕК Одеса, оновлено {TextFormat.Date(snapshot.UpdatedAt)} о {TextFormat.Time(snapshot.UpdatedAt)}"));
+        List<TextBlock> blocks = [];
 
-        return new StyledText(lines);
+        if (summary.Count > 0)
+        {
+            main.Add(TextLine.Blank);
+            blocks.Add(new TextBlock(main));
+            blocks.Add(new TextBlock([TextLine.Of("Що змінилося:", SpanRole.Heading), .. summary.Select(line => TextLine.Of($"• {line}"))], Collapsible: true));
+        }
+        else
+        {
+            blocks.Add(new TextBlock(main));
+        }
+
+        blocks.Add(new TextBlock([.. TailLines(snapshot)]));
+
+        return new StyledText(blocks);
     }
 
-    private static Moment MomentOf(DateTimeOffset checkedAt, TimeZoneInfo zone)
+    private static IEnumerable<TextLine> TailLines(Snapshot snapshot)
     {
-        var local = TimeZoneInfo.ConvertTime(checkedAt, zone);
+        yield return TextLine.Blank;
 
-        return new Moment(DateOnly.FromDateTime(local.DateTime), local.TimeOfDay);
+        if (snapshot.Queues.Count > ShownQueues)
+            yield return TextLine.Of($"Усі підчерги будинку: {TextFormat.Queues(snapshot.Queues.Select(queue => queue.Queue))}");
+
+        yield return TextLine.Of($"ДТЕК Одеса, оновлено {TextFormat.Date(snapshot.UpdatedAt)} о {TextFormat.Time(snapshot.UpdatedAt)}");
     }
 
-    private static IEnumerable<TextLine> AddressLines(AddressOutage? current, IReadOnlyList<ScheduleChange> changes)
+    private static IEnumerable<TextLine> AddressLines(AddressOutage? outage, IReadOnlyList<ScheduleChange> changes)
     {
+        if (outage is null)
+            return [];
+
         var change = changes.OfType<AddressOutageChanged>().FirstOrDefault();
-
-        if (change is { Current: null })
-            return [TextLine.Of("✅ Відключення за адресою скінчилось")];
-
-        if (change is { Current: { } started })
-            return [TextLine.Of($"{AddressText(started)} 🆕")];
-
-        return current is null ? [] : [TextLine.Of(AddressText(current))];
-    }
-
-    private static string AddressText(AddressOutage outage)
-    {
         var until = outage.End is { } end ? $", до {TextFormat.Time(end)} {TextFormat.Date(end)}" : "";
+        var mark = change switch
+        {
+            { Previous: null } => $"{Separator}{ChangeMark}нове",
+            not null => $"{Separator}{ChangeMark}змінилося",
+            _ => "",
+        };
 
-        return $"⚠️ Відключення за адресою: {outage.Type}, {outage.Reason}{until}";
+        return [TextLine.Of($"⚠️ Відключення за адресою: {outage.Type}, {outage.Reason}{until}{mark}")];
     }
 
-    private static IEnumerable<TextLine> QueueLines(QueueSchedule queue, IReadOnlyList<ScheduleChange> changes, Moment moment)
+    private static IEnumerable<TextLine> QueueLines(
+        QueueSchedule queue,
+        IReadOnlyList<ScheduleChange> changes,
+        Moment moment,
+        bool includeState)
     {
-        var queueChanges = changes.Where(change => QueueOf(change) == queue.Queue).ToArray();
+        var queueChanges = changes.Where(change => ChangeSummary.QueueOf(change) == queue.Queue).ToArray();
+        var name = $"Підчерга {TextFormat.Queue(queue.Queue)}";
 
-        yield return TextLine.Of($"Підчерга {TextFormat.Queue(queue.Queue)}");
+        yield return TextLine.Of(includeState && StateNow(queue, moment) is { } state ? $"{name}{Separator}{Marker(state.Power)} {Sentence(state).ToLowerInvariant()}" : name, SpanRole.Heading);
 
-        if (StateNow(queue, moment) is { } state)
-            yield return TextLine.Of(state);
-
-        foreach (var line in DayLines("Сьогодні", queue.Today, queueChanges, moment))
+        foreach (var line in DayLines(queue.Today, queueChanges, moment))
             yield return line;
+
+        yield return TextLine.Blank;
 
         if (queue.Tomorrow is { } tomorrow)
         {
-            foreach (var line in DayLines("Завтра", tomorrow, queueChanges, moment))
+            foreach (var line in DayLines(tomorrow, queueChanges, moment))
                 yield return line;
         }
         else
         {
-            var withdrawn = queueChanges.OfType<DayWithdrawn>().Any(change => change.Date == queue.Today.Date.AddDays(1));
-
-            yield return TextLine.Of(withdrawn ? "Завтра: графік знято" : "Завтра — ще не опублікований.");
+            yield return TextLine.Of("Завтра — ще не опублікований.");
         }
     }
 
-    private static string? StateNow(QueueSchedule queue, Moment moment)
+    private static State? StateNow(QueueSchedule queue, Moment moment)
     {
         var day = new[] { queue.Today, queue.Tomorrow }.FirstOrDefault(day => day?.Date == moment.Date);
 
@@ -104,42 +125,43 @@ internal static class ScheduleText
             return null;
 
         var interval = day.IntervalAt(moment.Time);
-        var until = interval.End == EndOfDay ? "до кінця дня" : $"до {TextFormat.Time(interval.End)}";
 
-        return interval.State == PowerState.Off ? $"🔴 Світла немає {until}" : $"🟢 Світло є {until}";
+        return new State(interval.State, interval.End == EndOfDay ? "до кінця дня" : $"до {TextFormat.Time(interval.End)}");
     }
 
-    private static IEnumerable<TextLine> DayLines(
-        string label,
-        DaySchedule day,
-        IReadOnlyList<ScheduleChange> changes,
-        Moment moment)
+    private static string Sentence(State state) => $"{(state.Power == PowerState.Off ? "Світла немає" : "Світло є")} {state.Until}";
+
+    private static string Marker(PowerState power) => power == PowerState.Off ? "🔴" : "🟢";
+
+    private static IEnumerable<TextLine> DayLines(DaySchedule day, IReadOnlyList<ScheduleChange> changes, Moment moment)
     {
         var published = changes.OfType<DayPublished>().Any(change => change.Date == day.Date);
+        List<TextSpan> heading = [new(moment.DayHeading(day.Date), SpanRole.Heading)];
 
-        yield return TextLine.Of($"{label}, {TextFormat.Date(day.Date)}{(published ? " · 🆕" : "")}");
+        if (published)
+            heading.Add(new TextSpan($"{Separator}{ChangeMark}опубліковано", SpanRole.Normal));
+
+        yield return new TextLine(heading);
 
         foreach (var interval in day.Intervals)
             yield return IntervalLine(interval, day.Date, changes, moment);
-
-        foreach (var removed in changes.OfType<OutageRemoved>().Where(change => change.Date == day.Date))
-            yield return TextLine.Of($"❌ Скасовано: {TextFormat.Time(removed.Interval.Start)} – {TextFormat.Time(removed.Interval.End)}");
     }
 
     private static TextLine IntervalLine(Interval interval, DateOnly date, IReadOnlyList<ScheduleChange> changes, Moment moment)
     {
-        var marker = interval.State == PowerState.Off ? "🔴" : "🟢";
-        var text = $"{marker} {TextFormat.Time(interval.Start)} – {TextFormat.Time(interval.End)} · {TextFormat.Duration(interval.Duration)}";
-        List<TextSpan> spans = [new(text, RoleOf(interval, date, moment))];
+        var role = RoleOf(interval, date, moment);
+        var text = $"{ChangeSummary.Span(interval)}{Separator}{TextFormat.Duration(interval.Duration)}";
+        List<TextSpan> spans =
+        [
+            new TextSpan($"{Marker(interval.State)} ", SpanRole.Normal),
+            new TextSpan(role == SpanRole.Current ? $"{text} ← зараз" : text, role),
+        ];
 
         if (changes.OfType<OutageAdded>().Any(change => change.Date == date && change.Interval == interval))
-            spans.Add(new TextSpan(" · 🆕", SpanRole.Normal));
+            spans.Add(new TextSpan($"{Separator}{ChangeMark}нове", SpanRole.Normal));
 
         if (changes.OfType<OutageChanged>().FirstOrDefault(change => change.Date == date && change.Current == interval) is { } changed)
-        {
-            var was = $"{TextFormat.Time(changed.Previous.Start)} – {TextFormat.Time(changed.Previous.End)}";
-            spans.Add(new TextSpan($" · було {was}", SpanRole.Normal));
-        }
+            spans.Add(new TextSpan($"{Separator}{ChangeMark}було {ChangeSummary.Span(changed.Previous)}", SpanRole.Normal));
 
         return new TextLine(spans);
     }
@@ -154,37 +176,4 @@ internal static class ScheduleText
 
         return interval.Start <= moment.Time ? SpanRole.Current : SpanRole.Normal;
     }
-
-    private static IEnumerable<TextLine> OtherQueuesLines(
-        Snapshot snapshot,
-        IReadOnlyList<QueueSchedule> shown,
-        IReadOnlyList<ScheduleChange> changes)
-    {
-        if (snapshot.Queues.Count > ShownQueues)
-            yield return TextLine.Of($"Усі підчерги будинку: {TextFormat.Queues(snapshot.Queues.Select(queue => queue.Queue))}");
-
-        var shownIds = shown.Select(queue => queue.Queue).ToHashSet();
-        var hidden = changes
-            .Where(change => change is not (QueueAdded or QueueRemoved))
-            .Select(QueueOf)
-            .OfType<QueueId>()
-            .Where(queue => !shownIds.Contains(queue))
-            .Distinct()
-            .ToArray();
-
-        if (hidden.Length > 0)
-            yield return TextLine.Of($"Зміни є також у підчергах: {TextFormat.Queues(hidden)}");
-    }
-
-    private static QueueId? QueueOf(ScheduleChange change) => change switch
-    {
-        QueueAdded added => added.Queue,
-        QueueRemoved removed => removed.Queue,
-        DayPublished published => published.Queue,
-        DayWithdrawn withdrawn => withdrawn.Queue,
-        OutageAdded added => added.Queue,
-        OutageRemoved removed => removed.Queue,
-        OutageChanged changed => changed.Queue,
-        _ => null,
-    };
 }
