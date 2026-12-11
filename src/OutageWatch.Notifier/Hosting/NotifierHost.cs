@@ -50,7 +50,7 @@ internal static class NotifierHost
 
         builder.Services
             .AddRunner(builder.Configuration)
-            .AddCore()
+            .AddCore(builder.Configuration)
             .AddInfrastructure(builder.Configuration);
 
         return builder;

@@ -171,6 +171,26 @@ public class NotifierHostTests
     }
 
     [Fact]
+    public void Build_NothingConfigured_ReadsDefaultAlertAfter()
+    {
+        using var host = BuildWithDtek([]);
+
+        var options = host.Services.GetRequiredService<IOptions<HealthOptions>>().Value;
+
+        Assert.Equal(TimeSpan.FromMinutes(30), options.AlertAfter);
+    }
+
+    [Theory]
+    [InlineData("00:00:00")]
+    [InlineData("-00:05:00")]
+    public void Build_AlertAfterNotPositive_ReportsSetting(string value)
+    {
+        var ex = Assert.Throws<OptionsValidationException>(() => BuildWithDtek([$"--Health:AlertAfter={value}"]));
+
+        Assert.Contains("Health:AlertAfter", Assert.Single(ex.Failures));
+    }
+
+    [Fact]
     public void Build_DefaultConfiguration_RegistersSingleTimeProvider()
     {
         using var host = BuildWithDtek([]);
