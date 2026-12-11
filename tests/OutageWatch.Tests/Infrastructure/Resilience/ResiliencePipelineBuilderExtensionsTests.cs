@@ -12,6 +12,7 @@ public class ResiliencePipelineBuilderExtensionsTests
     private const int Attempts = 3;
     private const string Result = "ok";
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan ServerDelay = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan AttemptTimeout = TimeSpan.FromSeconds(30);
 
     // RunAsync advances the fake clock once per thread turn, so how far it gets depends on the scheduler;
@@ -41,6 +42,31 @@ public class ResiliencePipelineBuilderExtensionsTests
         Assert.Equal(Result, result);
         Assert.Equal(Attempts, calls);
         Assert.True(_time.GetUtcNow() > start, "The retry delay must run on the injected clock.");
+    }
+
+    [Fact]
+    public async Task AddAdapterResilience_RetryAfterGiven_WaitsExactlyThatLong()
+    {
+        var pipeline = CreatePipeline(OptionsOf(attempts: 2), retryAfter: _ => ServerDelay);
+        var calls = 0;
+
+        var task = pipeline.ExecuteAsync(async _ =>
+        {
+            await Task.Yield();
+            if (++calls < 2)
+                throw new HttpRequestException();
+
+            return Result;
+        }, TestContext.Current.CancellationToken).AsTask();
+        await SettleAsync();
+        _time.Advance(ServerDelay - ClockStep);
+        await SettleAsync();
+
+        Assert.False(task.IsCompleted, "The retry must wait for the whole delay the server asked for.");
+
+        _time.Advance(ClockStep);
+        Assert.Equal(Result, await task);
+        Assert.Equal(2, calls);
     }
 
     [Fact]
@@ -133,6 +159,12 @@ public class ResiliencePipelineBuilderExtensionsTests
         Assert.Equal(2, calls);
     }
 
+    private static async Task SettleAsync()
+    {
+        for (var turn = 0; turn < 100; turn++)
+            await Task.Yield();
+    }
+
     // advances the fake clock until the task completes, so a delay or timeout never waits for real time
     private async Task RunAsync(Task task)
     {
@@ -173,6 +205,7 @@ public class ResiliencePipelineBuilderExtensionsTests
         BlockedPause = TimeSpan.FromMinutes(30),
     };
 
-    private ResiliencePipeline CreatePipeline(ResilienceOptions? options = null, Predicate<Exception>? shouldRetry = null) =>
-        new ResiliencePipelineBuilder().AddAdapterResilience(options ?? OptionsOf(), _time, shouldRetry).Build();
+    private ResiliencePipeline CreatePipeline(ResilienceOptions? options = null, Predicate<Exception>? shouldRetry = null,
+        Func<Exception, TimeSpan?>? retryAfter = null) =>
+        new ResiliencePipelineBuilder().AddAdapterResilience(options ?? OptionsOf(), _time, shouldRetry, retryAfter).Build();
 }

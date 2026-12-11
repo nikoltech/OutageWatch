@@ -13,7 +13,8 @@ internal static class ResiliencePipelineBuilderExtensions
     public static ResiliencePipelineBuilder AddAdapterResilience(this ResiliencePipelineBuilder builder,
         ResilienceOptions options,
         TimeProvider timeProvider,
-        Predicate<Exception>? shouldRetry = null)
+        Predicate<Exception>? shouldRetry = null,
+        Func<Exception, TimeSpan?>? retryAfter = null)
     {
         builder.TimeProvider = timeProvider;
 
@@ -26,6 +27,8 @@ internal static class ResiliencePipelineBuilderExtensions
                 Delay = options.RetryDelay,
                 BackoffType = DelayBackoffType.Exponential,
                 UseJitter = true,
+                DelayGenerator = args => ValueTask.FromResult(
+                    args.Outcome.Exception is { } ex ? retryAfter?.Invoke(ex) : null),
                 ShouldHandle = new PredicateBuilder().Handle<Exception>(ex => shouldRetry?.Invoke(ex) ?? true),
             });
         }
