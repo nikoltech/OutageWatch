@@ -16,7 +16,7 @@ OutageWatch.slnx
 │     ├─ Runner/                  запуск однієї перевірки з таймаутом
 │     └─ Infrastructure/
 │        ├─ Dtek/                 джерело даних (Playwright)
-│        ├─ Telegram/             надсилання і форматування для Telegram
+│        ├─ Messengers/           сповіщення: тексти, розмітка й надсилання
 │        └─ State/                зашифрований стан
 ├─ tests/
 │  └─ OutageWatch.Tests           один тестовий проєкт
@@ -33,15 +33,14 @@ OutageWatch.slnx
 - **Application** — сценарій «перевірити → порівняти → сповістити» (`CheckScheduleUseCase`, точка входу `ICheckSchedule`), `HealthPolicy` і порти. Заходити: зміна порядку дій, правил сповіщень про поломку, контрактів портів.
 - **Notifier (корінь)** — composition root: хост, DI, Options, логування, exit codes. Заходити: реєстрація нового адаптера, конфігурація, поведінка запуску.
 - **Infrastructure/Dtek** — реалізація `IScheduleSource`: сторінка ДТЕК через Playwright, розпізнавання WAF.
-- **Infrastructure/Telegram** — реалізації `INotifier` і `IMessageFormatter` для Telegram.
+- **Infrastructure/Messengers** — реалізації `INotifier`: формулювання пишуться один раз (`MessageText`), канали (`Telegram`, `WhatsApp`) лише розмічають; надсилає Telegram.
 - **Infrastructure/State** — реалізація `IStateStore`.
-- **Майбутні канали** — `Infrastructure/WhatsApp`, `Infrastructure/Viber`: кожен зі своїм форматувальником. Спільної теки форматування немає.
 
 ## Наскрізні контракти
 
 Те, що треба враховувати, навіть не заходячи в шар:
 
-- Порти (Application): `IScheduleSource`, `IStateStore`, `INotifier`; `IMessageFormatter` — всередині адаптерів каналів, не порт Application; `IRenderer` відкладено разом з картинками. `Notification` і `CheckState` — дані без розмітки й без знання про сховище.
+- Порти (Application): `IScheduleSource`, `IStateStore`, `INotifier`; формулювання — лише в `MessageText`, канали лише розмічають; `IRenderer` відкладено разом з картинками. `Notification` і `CheckState` — дані без розмітки й без знання про сховище.
 - Джерело повертає `SourceResult` (`Ok` / `Blocked` — WAF / `ScheduleMissing` — графік відсутній / `Unavailable` — тимчасовий збій / `Failed` — постійний) — результат, а не виняток і не хибне «графік змінився». Пороги й повідомлення про збої — у `HealthPolicy`, не в адаптері.
 - Час: момент береться лише з `TimeProvider.GetUtcNow()`; графік лишається в часі ДТЕК (`Schedule:TimeZone`), переводять лише адаптери; `TimeProvider` реєструє корінь. Заборона читати годинник і пояс машини — у збірці (`BannedSymbols.txt`).
 - Стан зберігається тільки після успішного надсилання (ідемпотентність).

@@ -12,3 +12,5 @@
 | [0004](0004-docker-image-ghcr.md) | Власний Docker-образ у GHCR | Ухвалено | Браузер і код в образі, версії закріплені |
 | [0005](0005-telegram.md) | Telegram Bot API для сповіщень | Ухвалено | Viber і WhatsApp платні |
 | [0006](0006-state-repo-variable.md) | Стан у змінній репозиторію | Ухвалено | `STATE`, AES-GCM, без комітів |
+| [0007](0007-telegram-bot-library.md) | `Telegram.Bot` замість `HttpClient` | Ухвалено | Типізований Bot API, помилки за кодом |
+| [0008](0008-messengers-layer.md) | Шар `Messengers` | Ухвалено | Формулювання в `MessageText`, канали лише розмічають |

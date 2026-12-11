@@ -5,6 +5,7 @@ using OutageWatch.Core.Application;
 using OutageWatch.Notifier.Configuration;
 using OutageWatch.Notifier.Infrastructure.Dtek.Browser;
 using OutageWatch.Notifier.Infrastructure.Resilience;
+using OutageWatch.Notifier.Infrastructure.Schedule;
 using Polly;
 
 namespace OutageWatch.Notifier.Infrastructure.Dtek;
@@ -16,8 +17,7 @@ public static class DependencyInjection
         services.AddValidatedOptions<DtekOptions>(config, DtekOptions.SectionName);
         services.AddSingleton<IValidateOptions<DtekOptions>, DtekOptionsValidator>();
         services.AddResilienceOptions(config);
-        services.AddValidatedOptions<ScheduleOptions>(config, ScheduleOptions.SectionName);
-        services.AddSingleton<IValidateOptions<ScheduleOptions>, ScheduleOptionsValidator>();
+        services.AddScheduleOptions(config);
         services.AddResiliencePipeline(
             ScheduleSource.PipelineName,
             (builder, context) =>
