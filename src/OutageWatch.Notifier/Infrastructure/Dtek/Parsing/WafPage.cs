@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace OutageWatch.Notifier.Infrastructure.Dtek;
+namespace OutageWatch.Notifier.Infrastructure.Dtek.Parsing;
 
 internal static partial class WafPage
 {

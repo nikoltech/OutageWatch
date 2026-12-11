@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using OutageWatch.Core.Domain;
 
-namespace OutageWatch.Notifier.Infrastructure.Dtek;
+namespace OutageWatch.Notifier.Infrastructure.Dtek.Parsing;
 
 internal sealed record HouseInfo(IReadOnlyList<QueueId> Queues, AddressOutage? Outage);
 

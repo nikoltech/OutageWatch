@@ -5,6 +5,7 @@ using OutageWatch.Core.Application;
 using OutageWatch.Notifier.Hosting;
 using OutageWatch.Notifier.Infrastructure;
 using OutageWatch.Notifier.Infrastructure.Dtek;
+using OutageWatch.Notifier.Infrastructure.Resilience;
 using OutageWatch.Notifier.Infrastructure.Telegram;
 using OutageWatch.Notifier.Runner;
 

@@ -1,4 +1,5 @@
 using Microsoft.Playwright;
+using OutageWatch.Notifier.Infrastructure.Dtek.Browser;
 using OutageWatch.Notifier.Infrastructure.Dtek;
 
 namespace OutageWatch.Tests.Infrastructure.Dtek;

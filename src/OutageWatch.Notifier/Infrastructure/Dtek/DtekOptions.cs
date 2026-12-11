@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using OutageWatch.Notifier.Infrastructure.Resilience;
 
 namespace OutageWatch.Notifier.Infrastructure.Dtek;
 

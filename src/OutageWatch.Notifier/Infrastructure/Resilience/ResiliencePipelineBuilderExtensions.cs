@@ -3,9 +3,9 @@ using Polly;
 using Polly.CircuitBreaker;
 using Polly.Retry;
 
-namespace OutageWatch.Notifier.Infrastructure;
+namespace OutageWatch.Notifier.Infrastructure.Resilience;
 
-internal static class AdapterResilience
+internal static class ResiliencePipelineBuilderExtensions
 {
     // a run lasts minutes: a window and a break this long both mean "until the run ends"
     private static readonly TimeSpan RunLength = TimeSpan.FromHours(1);

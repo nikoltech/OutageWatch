@@ -3,6 +3,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using OutageWatch.Core.Application;
 using OutageWatch.Notifier.Configuration;
+using OutageWatch.Notifier.Infrastructure.Dtek.Browser;
+using OutageWatch.Notifier.Infrastructure.Resilience;
 using Polly;
 
 namespace OutageWatch.Notifier.Infrastructure.Dtek;

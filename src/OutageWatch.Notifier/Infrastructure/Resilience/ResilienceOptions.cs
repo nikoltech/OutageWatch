@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Options;
 
-namespace OutageWatch.Notifier.Infrastructure;
+namespace OutageWatch.Notifier.Infrastructure.Resilience;
 
 public sealed class ResilienceOptions
 {

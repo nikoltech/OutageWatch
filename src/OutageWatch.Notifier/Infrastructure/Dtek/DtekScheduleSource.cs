@@ -4,6 +4,8 @@ using Microsoft.Extensions.Options;
 using Microsoft.Playwright;
 using OutageWatch.Core.Application;
 using OutageWatch.Core.Domain;
+using OutageWatch.Notifier.Infrastructure.Dtek.Browser;
+using OutageWatch.Notifier.Infrastructure.Dtek.Parsing;
 using Polly;
 using Polly.CircuitBreaker;
 using Polly.RateLimiting;

@@ -1,6 +1,6 @@
 using Microsoft.Playwright;
 
-namespace OutageWatch.Notifier.Infrastructure.Dtek;
+namespace OutageWatch.Notifier.Infrastructure.Dtek.Browser;
 
 /// <summary>IPageSetup shapes the traffic of a page before it opens; tests replace it to serve a recording.</summary>
 internal interface IPageSetup

@@ -1,13 +1,13 @@
 using Microsoft.Extensions.Time.Testing;
-using OutageWatch.Notifier.Infrastructure;
+using OutageWatch.Notifier.Infrastructure.Resilience;
 using Polly;
 using Polly.CircuitBreaker;
 using Polly.RateLimiting;
 using Polly.Timeout;
 
-namespace OutageWatch.Tests.Infrastructure;
+namespace OutageWatch.Tests.Infrastructure.Resilience;
 
-public class AdapterResilienceTests
+public class ResiliencePipelineBuilderExtensionsTests
 {
     private const int Attempts = 3;
     private const string Result = "ok";

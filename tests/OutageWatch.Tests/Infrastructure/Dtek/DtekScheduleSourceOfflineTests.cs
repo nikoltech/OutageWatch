@@ -3,6 +3,7 @@ using OutageWatch.Core.Application;
 using OutageWatch.Core.Domain;
 using OutageWatch.Notifier.Hosting;
 using OutageWatch.Notifier.Infrastructure.Dtek;
+using OutageWatch.Notifier.Infrastructure.Dtek.Browser;
 using OutageWatch.Tests.TestSupport;
 
 namespace OutageWatch.Tests.Infrastructure.Dtek;
