@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "result": {
+    "message_id": 5,
+    "from": {
+      "id": 1000001,
+      "is_bot": true,
+      "first_name": "made-up",
+      "username": "made-up"
+    },
+    "chat": {
+      "id": 1000001,
+      "first_name": "made-up",
+      "username": "made-up",
+      "type": "private"
+    },
+    "date": 1797019809,
+    "text": "made-up",
+    "entities": [
+      {
+        "offset": 81,
+        "length": 25,
+        "type": "bold"
+      }
+    ],
+    "reply_markup": {
+      "inline_keyboard": [
+        [
+          {
+            "text": "made-up",
+            "url": "https://wa.me/?text=made-up"
+          }
+        ]
+      ]
+    }
+  }
+}
