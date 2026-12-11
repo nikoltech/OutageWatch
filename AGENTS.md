@@ -4,6 +4,8 @@ Never write code known not to work: if a spec, rule or instruction would break t
 
 Work on a branch; the owner merges PRs.
 
+Talk to the owner briefly, one decision at a time, and name what was deliberately skipped or simplified, so they can ask for more. A question or remark gets an answer and a proposal; edits only after explicit consent.
+
 Secrets stay in the secret store or a local `.env`; never in the repo, logs, artifacts or messages. What else is private: `project-overview.md`.
 
 ## Context files
