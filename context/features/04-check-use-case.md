@@ -134,5 +134,5 @@
 - Тести: 228 у `dotnet test` (6 пропущено — `Explicit` браузерні), офлайн-браузерні в Docker зелені (5).
 - Перевірено: `dotnet build` без попереджень; `docker compose run --rm --build notifier` → код 0, лог містить лише `Source result: Ok` і `CurrentSchedule`.
 - Контекст оновлено: `architecture.md`, `configuration.md`, `Application`, `Dtek`, `State`, `Telegram` `AGENTS.md`.
-- Понад spec (на вимогу власника): `Dtek:Url` у Options замість константи; теки `Dtek/Parsing`, `Dtek/Browser`, `Resilience`; `AdapterResilience` → `ResiliencePipelineBuilderExtensions`; `Notification` з `CheckedAt` у конструкторі бази.
+- Понад spec (на вимогу власника): `Dtek:Url` у Options замість константи; теки `Dtek/Parsing`, `Dtek/Browser`, `Resilience`; `ScheduleOptions` у `Dtek/` (єдиний споживач), `AddResilienceOptions` у `Resilience/`; `AdapterResilience` → `ResiliencePipelineBuilderExtensions`; `Notification` з `CheckedAt` у конструкторі бази.
 - Не зроблено: таблиця «код → вид → чому» в описі PR (відкриваєш ти; джерело — `DtekFailure.cs` і spec).

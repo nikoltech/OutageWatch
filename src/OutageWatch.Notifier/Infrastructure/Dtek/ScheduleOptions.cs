@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Options;
 
-namespace OutageWatch.Notifier.Infrastructure;
+namespace OutageWatch.Notifier.Infrastructure.Dtek;
 
 public sealed class ScheduleOptions
 {
