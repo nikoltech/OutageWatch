@@ -2,7 +2,7 @@ name: image
 
 on:
   push:
-    branches: [main, feature/07-deploy]
+    branches: [main]
     paths:
       - src/**
       - global.json
