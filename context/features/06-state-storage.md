@@ -58,7 +58,7 @@ Infrastructure/State/
   - `configuration.md`: секція `State`; винятки GitHub API в «Exit codes».
   - `appsettings.json`: `State:Enabled` = `false`, `State:GitHub:Variable` = `STATE`.
   - `.env.example` і `compose.yaml`: ключі `State__…`. У `.env.example` — однорядковий коментар біля `State__GitHub__PAT` (які права) і `State__Key` (32 випадкові байти base64 і команда PowerShell, що їх генерує), щоб розробник не шукав пояснень деінде.
-  - `tests/AGENTS.md`: правило живого тесту стану й перевірена команда його запуску.
+  - `tests/AGENTS.md`: правило живого тесту стану й перевірена команда його запуску; виняток — офлайн-тести сховища GitHub на прикладах документації, не на записі живого виклику (відступ від `.claude/rules/dotnet/tests.md`).
   - `roadmap.md`, ручний крок етапу 7: у GitHub Secrets — `State__Key`, `State__GitHub__PAT` (секрет spike `STATE_PAT` видалити); як передати `State__GitHub__Repository`, вирішує етап 7.
 - Тести:
   - `StateCodec`: туди-назад для `CheckState` без знімка, зі знімком на два дні з `AddressOutage`, з `FailingSince` / `Alerted`; два записи того самого стану дають різні значення (новий nonce); `null` для кожного випадку «не читається».
