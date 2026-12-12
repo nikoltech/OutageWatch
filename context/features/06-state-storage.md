@@ -48,11 +48,11 @@ Infrastructure/State/
   - `HttpClient` з `IHttpClientFactory` (іменований клієнт модуля), без Octokit: запитів три. Базова адреса `https://api.github.com`; заголовки `Authorization: Bearer <PAT>`, `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28`, `User-Agent: OutageWatch` (без нього GitHub відхиляє запит).
   - `LoadAsync`: `GET /repos/{Repository}/actions/variables/{Variable}` → 200: поле `value` у `StateCodec`; 404 → `null`.
   - `SaveAsync`: `PATCH /repos/{Repository}/actions/variables/{Variable}` з `{ "name", "value" }` → 204; 404 → `POST /repos/{Repository}/actions/variables` → 201.
-  - Повтори — власний іменований конвеєр через `AddAdapterResilience` з Options `Resilience`, телеметрія Polly вимкнена, як у ДТЕК і Telegram. Повторюються мережа (`HttpRequestException` без статусу), код ≥ 500 і таймаут спроби (`TimeoutRejectedException`), як у Telegram. Після повторів, на будь-який інший код (401, 403, 422…) і на розрив чи ліміт Polly — виняток → код 1: збої порту — винятки.
+  - Повтори — власний іменований конвеєр через `AddAdapterResilience` з Options `Resilience`, телеметрія Polly вимкнена, як у ДТЕК і Telegram. Конвеєр огортає кожен запит окремо (`GET`, `PATCH`, `POST`); статуси класифікує сам адаптер, як `TelegramNotifier.IsRetryable`: відповідь 5xx усередині конвеєра стає `HttpRequestException` зі `StatusCode`, бо `HttpClient` сам виняток на статус не кидає. Повторюються мережа (`HttpRequestException` без статусу), код ≥ 500 і таймаут спроби (`TimeoutRejectedException`), як у Telegram. Після повторів, на будь-який інший код (401, 403, 422…) і на розрив чи ліміт Polly — виняток → код 1: збої порту — винятки.
   - Лог: лише дія й результат; без значення, PAT і ключа. Стандартне логування `HttpClient` лишається: PAT у заголовку, не в URL.
   - Видалення змінної в робочому коді немає.
 - Контекст:
-  - `State/AGENTS.md`: структура, формат, «видалення немає», `HttpClient` без Octokit; рядок про неузгоджений механізм прибрати.
+  - `State/AGENTS.md`: структура, формат, «видалення немає», `HttpClient` без Octokit; старі назви замінити (`RepoVariableStateStore` → `GitHubVariableStateStore`, `STATE_KEY` → `State__Key`, PAT — `State__GitHub__PAT`); рядок про неузгоджений механізм прибрати.
   - ADR не потрібен (рішення власника): ADR 0006 не змінюється, а стандартний `HttpClient` замість бібліотеки — вибір за замовчуванням; досить рядка в `State/AGENTS.md`.
   - `architecture.md`: рядок шару `Infrastructure/State`.
   - `configuration.md`: секція `State`; винятки GitHub API в «Exit codes».
