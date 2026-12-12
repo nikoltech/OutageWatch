@@ -19,6 +19,18 @@ public class CheckStateTests
     }
 
     [Fact]
+    public void Constructor_BlockedAtWithoutFailingSince_Throws() =>
+        Assert.Throws<ArgumentException>(() => new CheckState(null, null, Alerted: false, BlockedAt: Since));
+
+    [Fact]
+    public void Constructor_BlockedAtWithFailingSince_Keeps()
+    {
+        var state = new CheckState(null, Since, Alerted: false, BlockedAt: Since);
+
+        Assert.Equal(Since, state.BlockedAt);
+    }
+
+    [Fact]
     public void Constructor_NoFailure_IsNotAlerted()
     {
         var state = new CheckState(null, null, Alerted: false);
