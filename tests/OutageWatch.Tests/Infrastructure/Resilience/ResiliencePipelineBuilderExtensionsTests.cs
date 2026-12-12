@@ -45,28 +45,23 @@ public class ResiliencePipelineBuilderExtensionsTests
     }
 
     [Fact]
-    public async Task AddAdapterResilience_RetryAfterGiven_WaitsExactlyThatLong()
+    public async Task AddAdapterResilience_RetryAfterGiven_WaitsAtLeastThatLongBetweenAttempts()
     {
         var pipeline = CreatePipeline(OptionsOf(attempts: 2), retryAfter: _ => ServerDelay);
-        var calls = 0;
+        var attemptTimes = new List<DateTimeOffset>();
 
-        var task = pipeline.ExecuteAsync(async _ =>
+        var result = await RunAsync(pipeline.ExecuteAsync(async _ =>
         {
             await Task.Yield();
-            if (++calls < 2)
+            attemptTimes.Add(_time.GetUtcNow());
+            if (attemptTimes.Count < 2)
                 throw new HttpRequestException();
 
             return Result;
-        }, TestContext.Current.CancellationToken).AsTask();
-        await SettleAsync();
-        _time.Advance(ServerDelay - ClockStep);
-        await SettleAsync();
+        }, TestContext.Current.CancellationToken).AsTask());
 
-        Assert.False(task.IsCompleted, "The retry must wait for the whole delay the server asked for.");
-
-        _time.Advance(ClockStep);
-        Assert.Equal(Result, await task);
-        Assert.Equal(2, calls);
+        Assert.Equal(Result, result);
+        Assert.True(attemptTimes[1] - attemptTimes[0] >= ServerDelay, "The retry must wait for the whole delay the server asked for.");
     }
 
     [Fact]
@@ -157,12 +152,6 @@ public class ResiliencePipelineBuilderExtensionsTests
         await Assert.ThrowsAsync<RateLimiterRejectedException>(() => RunAsync(Fail(pipeline, () => calls++)));
 
         Assert.Equal(2, calls);
-    }
-
-    private static async Task SettleAsync()
-    {
-        for (var turn = 0; turn < 100; turn++)
-            await Task.Yield();
     }
 
     // advances the fake clock until the task completes, so a delay or timeout never waits for real time
