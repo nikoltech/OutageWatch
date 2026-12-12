@@ -23,6 +23,7 @@ public class TelegramNotifierTests
     private const int Attempts = 3;
     private const string ShareUrlPrefix = "https://wa.me/?text=";
     private static readonly TimeSpan AttemptTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan UnreachableTimeout = TimeSpan.FromDays(1);
     private static readonly DateTimeOffset CheckedAt = new(2031, 3, 10, 15, 40, 0, TimeSpan.FromHours(2));
     private static readonly DateTimeOffset Since = new(2031, 3, 10, 12, 5, 0, TimeSpan.Zero);
 
@@ -122,11 +123,12 @@ public class TelegramNotifierTests
 
         var sending = host.Services.GetRequiredService<INotifier>().SendAsync(
             new Notification.SourceRecovered(Since, CheckedAt), TestContext.Current.CancellationToken);
-        await _time.WaitForTimerAsync(retryAfter, TestContext.Current.CancellationToken);
+        var retryWait = await _time.NextTimerAsync(dueTime => dueTime < UnreachableTimeout, TestContext.Current.CancellationToken);
         var requestsBeforeTheWaitEnds = handler.Requests.Count;
-        _time.Advance(retryAfter);
+        _time.Advance(retryWait);
         var sent = await sending;
 
+        Assert.Equal(retryAfter, retryWait);
         Assert.Equal(1, requestsBeforeTheWaitEnds);
         Assert.True(sent);
         Assert.Equal(2, handler.Requests.Count);
@@ -273,7 +275,7 @@ public class TelegramNotifierTests
             $"--Telegram:BotToken={BotToken}",
             $"--Telegram:ChatId={ChatId}",
             "--Resilience:RetryDelay=00:00:00",
-            "--Resilience:AttemptTimeout=1.00:00:00",
+            $"--Resilience:AttemptTimeout={UnreachableTimeout}",
             .. extraArg is null ? (string[])[] : [extraArg],
         ]);
         builder.Services.AddSingleton<TimeProvider>(_time);

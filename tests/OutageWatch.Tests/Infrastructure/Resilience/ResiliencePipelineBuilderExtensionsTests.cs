@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Time.Testing;
 using OutageWatch.Notifier.Infrastructure.Resilience;
+using OutageWatch.Tests.TestSupport;
 using Polly;
 using Polly.CircuitBreaker;
 using Polly.RateLimiting;
@@ -14,54 +14,61 @@ public class ResiliencePipelineBuilderExtensionsTests
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan ServerDelay = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan AttemptTimeout = TimeSpan.FromSeconds(30);
-
-    // RunAsync advances the fake clock once per thread turn, so how far it gets depends on the scheduler;
-    // only the timeout test wants the attempt timeout to be reachable
     private static readonly TimeSpan UnreachableTimeout = TimeSpan.FromDays(1);
-    private static readonly TimeSpan HangDuration = TimeSpan.FromMinutes(5);
-    private static readonly TimeSpan ClockStep = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan Moment = TimeSpan.FromSeconds(1);
 
-    private readonly FakeTimeProvider _time = new();
+    private readonly TimerAwareTimeProvider _time = new();
 
     [Fact]
     public async Task AddAdapterResilience_TransientFailureBeforeLastAttempt_ReturnsResult()
     {
         var pipeline = CreatePipeline();
         var calls = 0;
-        var start = _time.GetUtcNow();
 
-        var result = await RunAsync(pipeline.ExecuteAsync(async _ =>
-        {
-            await Task.Yield();
-            if (++calls < Attempts)
-                throw new HttpRequestException();
-
-            return Result;
-        }, TestContext.Current.CancellationToken).AsTask());
+        var result = await pipeline.ExecuteAsync(
+            _ => ++calls < Attempts ? ValueTask.FromException<string>(new HttpRequestException()) : ValueTask.FromResult(Result),
+            TestContext.Current.CancellationToken);
 
         Assert.Equal(Result, result);
         Assert.Equal(Attempts, calls);
-        Assert.True(_time.GetUtcNow() > start, "The retry delay must run on the injected clock.");
     }
 
     [Fact]
-    public async Task AddAdapterResilience_RetryAfterGiven_WaitsAtLeastThatLongBetweenAttempts()
+    public async Task AddAdapterResilience_RetryDelayGiven_WaitsBeforeTheNextAttempt()
+    {
+        var pipeline = CreatePipeline(OptionsOf(attempts: 2, retryDelay: RetryDelay));
+        var calls = 0;
+
+        var executing = pipeline.ExecuteAsync(
+            _ => ++calls < 2 ? ValueTask.FromException<string>(new HttpRequestException()) : ValueTask.FromResult(Result),
+            TestContext.Current.CancellationToken).AsTask();
+        var retryWait = await _time.NextTimerAsync(dueTime => dueTime < UnreachableTimeout, TestContext.Current.CancellationToken);
+        var callsBeforeTheWaitEnds = calls;
+        _time.Advance(retryWait);
+        var result = await executing;
+
+        Assert.True(retryWait > TimeSpan.Zero, "The retry must wait on the injected clock.");
+        Assert.Equal(1, callsBeforeTheWaitEnds);
+        Assert.Equal(Result, result);
+    }
+
+    [Fact]
+    public async Task AddAdapterResilience_RetryAfterGiven_WaitsThatLongBeforeTheNextAttempt()
     {
         var pipeline = CreatePipeline(OptionsOf(attempts: 2), retryAfter: _ => ServerDelay);
-        var attemptTimes = new List<DateTimeOffset>();
+        var calls = 0;
 
-        var result = await RunAsync(pipeline.ExecuteAsync(async _ =>
-        {
-            await Task.Yield();
-            attemptTimes.Add(_time.GetUtcNow());
-            if (attemptTimes.Count < 2)
-                throw new HttpRequestException();
+        var executing = pipeline.ExecuteAsync(
+            _ => ++calls < 2 ? ValueTask.FromException<string>(new HttpRequestException()) : ValueTask.FromResult(Result),
+            TestContext.Current.CancellationToken).AsTask();
+        var retryWait = await _time.NextTimerAsync(dueTime => dueTime < UnreachableTimeout, TestContext.Current.CancellationToken);
+        var callsBeforeTheWaitEnds = calls;
+        _time.Advance(retryWait);
+        var result = await executing;
 
-            return Result;
-        }, TestContext.Current.CancellationToken).AsTask());
-
+        Assert.Equal(ServerDelay, retryWait);
+        Assert.Equal(1, callsBeforeTheWaitEnds);
         Assert.Equal(Result, result);
-        Assert.True(attemptTimes[1] - attemptTimes[0] >= ServerDelay, "The retry must wait for the whole delay the server asked for.");
     }
 
     [Fact]
@@ -70,7 +77,7 @@ public class ResiliencePipelineBuilderExtensionsTests
         var pipeline = CreatePipeline();
         var calls = 0;
 
-        await Assert.ThrowsAsync<HttpRequestException>(() => RunAsync(Fail(pipeline, () => calls++)));
+        await Assert.ThrowsAsync<HttpRequestException>(() => Fail(pipeline, () => calls++));
 
         Assert.Equal(Attempts, calls);
     }
@@ -81,11 +88,10 @@ public class ResiliencePipelineBuilderExtensionsTests
         var pipeline = CreatePipeline(shouldRetry: ex => ex is HttpRequestException);
         var calls = 0;
 
-        await Assert.ThrowsAsync<InvalidOperationException>(async () => await pipeline.ExecuteAsync(async _ =>
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await pipeline.ExecuteAsync(_ =>
         {
-            await Task.Yield();
             calls++;
-            throw new InvalidOperationException();
+            return ValueTask.FromException(new InvalidOperationException());
         }, TestContext.Current.CancellationToken));
 
         Assert.Equal(1, calls);
@@ -95,13 +101,16 @@ public class ResiliencePipelineBuilderExtensionsTests
     public async Task AddAdapterResilience_AttemptExceedsTimeout_ThrowsOnceTheClockPassesIt()
     {
         var pipeline = CreatePipeline(OptionsOf(attempts: 1, attemptTimeout: AttemptTimeout));
-        var start = _time.GetUtcNow();
 
-        await Assert.ThrowsAsync<TimeoutRejectedException>(() => RunAsync(pipeline.ExecuteAsync(
-            async ct => await Task.Delay(HangDuration, _time, ct),
-            TestContext.Current.CancellationToken).AsTask()));
+        var executing = pipeline.ExecuteAsync(
+            async ct => await Task.Delay(Timeout.InfiniteTimeSpan, _time, ct),
+            TestContext.Current.CancellationToken).AsTask();
+        _time.Advance(AttemptTimeout - Moment);
+        var completedBeforeTheTimeout = executing.IsCompleted;
+        _time.Advance(Moment);
 
-        Assert.True(_time.GetUtcNow() - start >= AttemptTimeout, "The timeout must run on the injected clock.");
+        Assert.False(completedBeforeTheTimeout);
+        await Assert.ThrowsAsync<TimeoutRejectedException>(() => executing);
     }
 
     [Fact]
@@ -149,45 +158,27 @@ public class ResiliencePipelineBuilderExtensionsTests
         var pipeline = CreatePipeline(OptionsOf(maxRequests: 2));
         var calls = 0;
 
-        await Assert.ThrowsAsync<RateLimiterRejectedException>(() => RunAsync(Fail(pipeline, () => calls++)));
+        await Assert.ThrowsAsync<RateLimiterRejectedException>(() => Fail(pipeline, () => calls++));
 
         Assert.Equal(2, calls);
     }
 
-    // advances the fake clock until the task completes, so a delay or timeout never waits for real time
-    private async Task RunAsync(Task task)
-    {
-        while (!task.IsCompleted)
-        {
-            _time.Advance(ClockStep);
-            await Task.Yield();
-        }
-
-        await task;
-    }
-
-    private async Task<T> RunAsync<T>(Task<T> task)
-    {
-        await RunAsync((Task)task);
-        return await task;
-    }
-
     private static async Task Fail(ResiliencePipeline pipeline, Action onCall) =>
-        await pipeline.ExecuteAsync(async _ =>
+        await pipeline.ExecuteAsync(_ =>
         {
-            await Task.Yield();
             onCall();
-            throw new HttpRequestException();
+            return ValueTask.FromException(new HttpRequestException());
         }, TestContext.Current.CancellationToken);
 
     private static ResilienceOptions OptionsOf(
         int attempts = Attempts,
         int breakerFailures = 3,
         int maxRequests = 10,
+        TimeSpan? retryDelay = null,
         TimeSpan? attemptTimeout = null) => new()
     {
         Attempts = attempts,
-        RetryDelay = RetryDelay,
+        RetryDelay = retryDelay ?? TimeSpan.Zero,
         AttemptTimeout = attemptTimeout ?? UnreachableTimeout,
         BreakerFailures = breakerFailures,
         MaxRequestsPerRun = maxRequests,
