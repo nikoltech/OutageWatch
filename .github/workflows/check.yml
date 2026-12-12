@@ -22,15 +22,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      # container: would print image layer ids and the image environment next to masked secrets (ADR 0009)
+      # no actions and no container: the runner prints their public ids and image environment next to masked secrets (ADR 0009)
       - name: Pull image
-        run: docker pull --quiet ghcr.io/nikoltech/outagewatch:latest
+        env:
+          ACTOR: ${{ github.actor }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker pull --quiet ghcr.io/nikoltech/outagewatch:latest
+          docker logout ghcr.io
 
       - name: Check schedule
         run: >
