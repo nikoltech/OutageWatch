@@ -43,7 +43,7 @@ Infrastructure/State/
 - `StateCodec`:
   - JSON через DTO у шарі `State` з полем версії (`1`); у Domain атрибутів серіалізації немає; читання йде через конструктори Domain, їхня валідація діє. Enum (`HourSlot`) — назвами; невідома назва чи число → «не читається» (числа стандартний конвертер пропускає — заборонити явно).
   - AES-GCM (`System.Security.Cryptography.AesGcm`): ключ `State:Key`, випадковий nonce 12 байт на кожен запис, тег 16 байт; значення змінної — base64(nonce ‖ шифротекст ‖ тег).
-  - Значення не читається (не base64, тег не сходиться — інший ключ, не JSON, невідома версія, Domain відхилив дані) → `LoadAsync` повертає `null` і пише попередження в лог без подробиць і без значення. Стан перезапишеться після наступного успішного надсилання.
+  - Значення не читається (не base64, тег не сходиться — інший ключ, не JSON, невідома версія, відсутні чи `null` поля, Domain відхилив дані) → `LoadAsync` повертає `null` і пише попередження в лог без подробиць і без значення. Стан перезапишеться після наступного успішного надсилання.
 - `GitHubVariableStateStore : IStateStore`:
   - `HttpClient` з `IHttpClientFactory` (іменований клієнт модуля), без Octokit: запитів три. Базова адреса `https://api.github.com`; заголовки `Authorization: Bearer <PAT>`, `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28`, `User-Agent: OutageWatch` (без нього GitHub відхиляє запит).
   - `LoadAsync`: `GET /repos/{Repository}/actions/variables/{Variable}` → 200: поле `value` у `StateCodec`; 404 → `null`.
