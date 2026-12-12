@@ -93,10 +93,11 @@ Infrastructure/State/
 - Ручні кроки власника — одним заходом після стоп-точки: у `.env` перейменувати `STATE_PAT` на `State__GitHub__PAT`, додати `State__GitHub__Repository`, згенерувати `State__Key` командою з `.env.example`.
 - Після ручних кроків виконавець і власник:
   - живий тест зелений; `STATE_LIVE_TEST` після нього немає; `STATE` не з'явилася;
-  - у лозі живого тесту немає PAT, ключа й значення.
+  - повний вивід запуску живого тесту (`--output Detailed`) прочитано: у ньому немає PAT, ключа й значення. Логів хоста тест не показує, тож вміст логів сховища, зокрема `HttpClient`, перевіряє лише офлайн-тест з перехопленим логером; логи застосунку з реальним GitHub вперше видно на етапі 7.
 
 ## Вже зроблено
 
-- Виконано все до стоп-точки: `StateOptions` і `GitHubStateOptions` із валідацією лише при `Enabled`, `StateCodec` (DTO з версією, AES-GCM), `GitHubVariableStateStore` (`GET`/`PATCH`/`POST`, конвеєр `state-github`), `AddState(config)`, `appsettings.json`, `.env.example`, `compose.yaml`, контекст (`State/AGENTS.md`, `architecture.md`, `configuration.md`, `tests/OutageWatch.Tests/AGENTS.md`, `roadmap.md`), тести: кодек, Options, сховище офлайн, `AddState`, captive dependencies, живий `[Fact(Explicit = true)]` (ще не запускався).
+- Виконано все до стоп-точки: `StateOptions` і `GitHubStateOptions` із валідацією лише при `Enabled`, `StateCodec` (DTO з версією, AES-GCM), `GitHubVariableStateStore` (`GET`/`PATCH`/`POST`, конвеєр `state-github`), `AddState(config)`, `appsettings.json`, `.env.example`, `compose.yaml`, контекст (`State/AGENTS.md`, `architecture.md`, `configuration.md`, `tests/OutageWatch.Tests/AGENTS.md`, `roadmap.md`), тести: кодек, Options, сховище офлайн, `AddState`, captive dependencies, живий `[Fact(Explicit = true)]`.
 - `CollectingLogger` з тестів Telegram винесено в `TestSupport`, бо він потрібен і тестам стану.
 - `docker compose run --rm --build notifier` з `State__Enabled=false` → код 0, у лозі `Source result: Ok`.
+- Після ручних кроків живий тест зелений; `STATE_LIVE_TEST` і `STATE` у репозиторії відсутні (перевірено списком змінних через API); повний вивід живого тесту — 11 рядків, без секретів.
