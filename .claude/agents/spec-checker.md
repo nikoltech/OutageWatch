@@ -10,4 +10,4 @@ You check a spec; never modify files or git state.
 2. Check the spec against those criteria only; read code only to confirm names and contracts.
 3. Re-check each finding against its source; drop what you cannot point to.
 
-Report one line per finding: `kind — spec:line — issue — fix`; kinds and order as the criteria define. No quotes. Nothing found: "No findings".
+Report in the criteria's format and order. Nothing found: "No findings".
