@@ -23,11 +23,11 @@
 - Перевірка — `.github/workflows/check.yml`:
   - Тригери: `schedule` (`cron: '*/5 6-22 * * *'` і `cron: '0 23 * * *'`, обидва з `timezone: Europe/Kyiv`), `workflow_dispatch`.
   - Без `container:` і без дій (ADR 0009): кроки `docker login ghcr.io` (токен — `GITHUB_TOKEN` через `env`, `--password-stdin`), `docker pull --quiet ghcr.io/nikoltech/outagewatch:latest`, `docker run --rm -e …` цього образу — діють `ENTRYPOINT` і `WORKDIR /app` образу. `permissions`: лише `packages: read`.
-  - `appsettings.json`: `Logging:LogLevel:System.Net.Http.HttpClient` = `Warning` (ADR 0009).
-- Spike `00-feasibility` (код, `compose.yaml`, workflow) читає секрети за новими назвами `Dtek__AddressForm`, `State__GitHub__PAT`.
   - `concurrency`: одна група `check`, `cancel-in-progress: false` — запущена перевірка доходить до кінця, GitHub тримає в черзі не більше однієї.
   - `timeout-minutes: 10` (`Run:Timeout` 5 хв + завантаження образу).
   - Змінні оточення кроку: `Telegram__Enabled: true`, `State__Enabled: true`, `State__GitHub__Repository: ${{ github.repository }}`; із Secrets — `Dtek__AddressForm`, `Dtek__House`, `Telegram__BotToken`, `Telegram__ChatId`, `State__Key`, `State__GitHub__PAT`. Назви секретів у GitHub такі самі, як ключі (без регістру).
+- `appsettings.json`: `Logging:LogLevel:System.Net.Http.HttpClient` = `Warning` (ADR 0009).
+- Spike `00-feasibility` (код, `compose.yaml`, workflow) читає секрети за новими назвами `Dtek__AddressForm`, `State__GitHub__PAT`.
 - Перевірка до злиття (рішення власника; `workflow_dispatch` бачить лише workflow з `main`): тимчасовий тригер `push` на гілку `feature/07-deploy` в обох workflow; образ з гілки публікується з тими самими тегами. Тригер у `check.yml` додається пушем після того, як `image.yml` уперше опублікував образ (інакше перша перевірка стартує без образу). Останній коміт етапу тригер прибирає.
 - ADR `0009-architecture.md` («Ухвалено», розширений формат) і рядок в `docs/adr/index.md` — рішення про архітектуру, що діють у коді:
   - застосунок не залежить від GitHub (принцип вище);
@@ -90,7 +90,7 @@ Heartbeat і захист від вимкнення розкладу через 
   - `image.yml` зелений, образ з тегами `latest` і SHA є в GHCR;
   - `check.yml` зелений; у Telegram прийшов поточний графік; змінна `STATE` з'явилася; наступний запуск нічого не надсилає;
   - лог запусків прочитано: усі `***` у ньому лише в блоках `env:`;
-  - `concurrency`: два завершені запуски `check.yml` перезапущено одночасно («Re-run all jobs»), другий стартував після завершення першого (час у списку запусків);
+  - `concurrency`: два пуші поспіль із тимчасовим тригером запустили два `check.yml`; job другого стартував після завершення першого (час у списку запусків). «Re-run all jobs» для цього не годиться: GitHub відмовляє, поки workflow ще виконується;
   - тимчасовий тригер прибрано, тож після злиття працюють лише `schedule` і `workflow_dispatch`.
 - У `roadmap.md` записано, що видно з перших запусків щодо запізнення cron (інтервали між запусками); блокування WAF за ці запуски (ризик з `00-feasibility.md`) — лише у «Вже зроблено».
 
