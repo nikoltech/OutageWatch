@@ -7,6 +7,6 @@ services:
       - ./out:/spike/out
     # Optional secrets, from the shell or a local .env next to this file.
     environment:
-      - DTEK_ADDRESS_FORM
-      - STATE_PAT
+      - Dtek__AddressForm
+      - State__GitHub__PAT
       - GITHUB_REPOSITORY
