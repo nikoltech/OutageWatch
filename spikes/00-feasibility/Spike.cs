@@ -52,7 +52,7 @@ static class Dtek
         var page = await browser.NewPageAsync();
 
         var scheduleFound = await CheckScheduleAsync(page, report);
-        if (scheduleFound && Environment.GetEnvironmentVariable("DTEK_ADDRESS_FORM") is { Length: > 0 } addressForm)
+        if (scheduleFound && Environment.GetEnvironmentVariable("Dtek__AddressForm") is { Length: > 0 } addressForm)
             await CheckAddressAsync(page, addressForm, report);
     }
 
@@ -177,7 +177,7 @@ static class RepoVariable
 
     public static async Task CheckAsync(Report report)
     {
-        var pat = Environment.GetEnvironmentVariable("STATE_PAT");
+        var pat = Environment.GetEnvironmentVariable("State__GitHub__PAT");
         var repo = Environment.GetEnvironmentVariable("GITHUB_REPOSITORY");
         if (string.IsNullOrEmpty(pat) || string.IsNullOrEmpty(repo))
         {

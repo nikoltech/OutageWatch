@@ -6,7 +6,7 @@ namespace OutageWatch.Notifier.Infrastructure.State;
 // the stored shape of CheckState; Domain stays free of serialization concerns
 internal sealed class StateDto
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     public required int Version { get; init; }
 
@@ -16,15 +16,18 @@ internal sealed class StateDto
 
     public required bool Alerted { get; init; }
 
+    public required DateTimeOffset? BlockedAt { get; init; }
+
     public static StateDto From(CheckState state) => new()
     {
         Version = CurrentVersion,
         LastSnapshot = state.LastSnapshot is { } snapshot ? SnapshotDto.From(snapshot) : null,
         FailingSince = state.FailingSince,
         Alerted = state.Alerted,
+        BlockedAt = state.BlockedAt,
     };
 
-    public CheckState ToState() => new(LastSnapshot?.ToSnapshot(), FailingSince, Alerted);
+    public CheckState ToState() => new(LastSnapshot?.ToSnapshot(), FailingSince, Alerted, BlockedAt);
 }
 
 internal sealed class SnapshotDto

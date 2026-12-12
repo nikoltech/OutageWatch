@@ -6,7 +6,7 @@ namespace OutageWatch.Tests.Infrastructure.State;
 
 public class StateCodecTests
 {
-    private const string EmptyState = """{"Version":1,"LastSnapshot":null,"FailingSince":null,"Alerted":false}""";
+    private const string EmptyState = """{"Version":2,"LastSnapshot":null,"FailingSince":null,"Alerted":false,"BlockedAt":null}""";
     private static readonly DateTimeOffset Since = new(2031, 3, 10, 12, 5, 0, TimeSpan.FromHours(2));
 
     private readonly CollectingLogger _logs = new();
@@ -61,6 +61,17 @@ public class StateCodecTests
 
         Assert.Equal(Since, decoded!.FailingSince);
         Assert.True(decoded.Alerted);
+        Assert.Equal(StateCodecs.Describe(state), StateCodecs.Describe(decoded));
+    }
+
+    [Fact]
+    public void Decode_BlockedState_ReturnsTheSameState()
+    {
+        var state = new CheckState(null, Since, true, BlockedAt: Since.AddMinutes(5));
+
+        var decoded = Decode(Encode(state));
+
+        Assert.Equal(Since.AddMinutes(5), decoded!.BlockedAt);
         Assert.Equal(StateCodecs.Describe(state), StateCodecs.Describe(decoded));
     }
 
@@ -158,8 +169,10 @@ public class StateCodecTests
         "",
         "null",
         "[]",
-        EmptyState.Replace("\"Version\":1", "\"Version\":2"),
-        EmptyState.Replace("\"Version\":1,", ""),
+        EmptyState.Replace("\"Version\":2", "\"Version\":3"),
+        """{"Version":1,"LastSnapshot":null,"FailingSince":null,"Alerted":false}""",
+        EmptyState.Replace(",\"BlockedAt\":null", ""),
+        EmptyState.Replace("\"Version\":2,", ""),
         EmptyState.Replace(",\"Alerted\":false", ""),
         EmptyState.Replace("\"Alerted\":false", "\"Alerted\":null"),
         EmptyState.Replace("\"Alerted\":false", "\"Alerted\":true"),
@@ -182,7 +195,7 @@ public class StateCodecTests
         var tomorrow = $$"""{"Date":"{{tomorrowDate}}","Hours":{{hours}}}""";
         var queue1 = $$"""{"Queue":"{{queue}}","Today":{{today ?? day}},"Tomorrow":{{tomorrow}}}""";
 
-        return $$"""{"Version":1,"LastSnapshot":{"Queues":{{queues ?? $"[{queue1}]"}},"AddressOutage":null,"UpdatedAt":"2031-03-10T12:00:00"},"FailingSince":null,"Alerted":false}""";
+        return $$"""{"Version":2,"LastSnapshot":{"Queues":{{queues ?? $"[{queue1}]"}},"AddressOutage":null,"UpdatedAt":"2031-03-10T12:00:00"},"FailingSince":null,"Alerted":false,"BlockedAt":null}""";
     }
 
     private string Encode(CheckState state) => StateCodecs.Create().Encode(state);

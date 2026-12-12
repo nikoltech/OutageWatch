@@ -14,3 +14,4 @@
 | [0006](0006-state-repo-variable.md) | Стан у змінній репозиторію | Ухвалено | `STATE`, AES-GCM, без комітів |
 | [0007](0007-telegram-bot-library.md) | `Telegram.Bot` замість `HttpClient` | Ухвалено | Типізований Bot API, помилки за кодом |
 | [0008](0008-messengers-layer.md) | Шар `Messengers` | Ухвалено | Формулювання в `MessageText`, канали лише розмічають |
+| [0009](0009-architecture.md) | Архітектура застосунку | Ухвалено | Без залежності від GitHub, пауза після `Blocked` через стан |

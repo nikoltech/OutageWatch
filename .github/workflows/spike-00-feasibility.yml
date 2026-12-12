@@ -21,11 +21,11 @@ jobs:
         run: >
           docker run --rm
           -v "$PWD/spikes/00-feasibility/out:/spike/out"
-          -e DTEK_ADDRESS_FORM -e STATE_PAT -e GITHUB_REPOSITORY -e GITHUB_EVENT_NAME
+          -e Dtek__AddressForm -e State__GitHub__PAT -e GITHUB_REPOSITORY -e GITHUB_EVENT_NAME
           outagewatch-spike-00
         env:
-          DTEK_ADDRESS_FORM: ${{ secrets.DTEK_ADDRESS_FORM }}
-          STATE_PAT: ${{ secrets.STATE_PAT }}
+          Dtek__AddressForm: ${{ secrets.DTEK__ADDRESSFORM }}
+          State__GitHub__PAT: ${{ secrets.STATE__GITHUB__PAT }}
 
       - name: Publish summary
         if: always()

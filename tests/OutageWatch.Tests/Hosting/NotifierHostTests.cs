@@ -145,7 +145,6 @@ public class NotifierHostTests
         Assert.Equal(TimeSpan.FromSeconds(30), options.AttemptTimeout);
         Assert.Equal(3, options.BreakerFailures);
         Assert.Equal(10, options.MaxRequestsPerRun);
-        Assert.Equal(TimeSpan.FromMinutes(30), options.BlockedPause);
 
         var dtek = host.Services.GetRequiredService<IOptions<DtekOptions>>().Value;
         Assert.Equal("https://www.dtek-oem.com.ua/ua/shutdowns", dtek.Url);
@@ -181,6 +180,7 @@ public class NotifierHostTests
         var options = host.Services.GetRequiredService<IOptions<HealthOptions>>().Value;
 
         Assert.Equal(TimeSpan.FromMinutes(30), options.AlertAfter);
+        Assert.Equal(TimeSpan.FromMinutes(30), options.BlockedPause);
     }
 
     [Theory]
@@ -191,6 +191,24 @@ public class NotifierHostTests
         var ex = Assert.Throws<OptionsValidationException>(() => BuildWithDtek([$"--Health:AlertAfter={value}"]));
 
         Assert.Contains("Health:AlertAfter", Assert.Single(ex.Failures));
+    }
+
+    [Fact]
+    public void Build_BlockedPauseNegative_ReportsSetting()
+    {
+        var ex = Assert.Throws<OptionsValidationException>(() => BuildWithDtek(["--Health:BlockedPause=-00:05:00"]));
+
+        Assert.Contains("Health:BlockedPause", Assert.Single(ex.Failures));
+    }
+
+    [Fact]
+    public void Build_BlockedPauseZero_Passes()
+    {
+        using var host = BuildWithDtek(["--Health:BlockedPause=00:00:00"]);
+
+        var options = host.Services.GetRequiredService<IOptions<HealthOptions>>().Value;
+
+        Assert.Equal(TimeSpan.Zero, options.BlockedPause);
     }
 
     [Fact]

@@ -8,11 +8,23 @@ public sealed class HealthOptions
 
     /// <summary>AlertAfter is how long a temporary source failure may last before the owner is told.</summary>
     public TimeSpan AlertAfter { get; set; }
+
+    /// <summary>BlockedPause is how long the source is left alone after a Blocked result; zero means no pause.</summary>
+    public TimeSpan BlockedPause { get; set; }
 }
 
 internal sealed class HealthOptionsValidator : IValidateOptions<HealthOptions>
 {
-    public ValidateOptionsResult Validate(string? name, HealthOptions options) => options.AlertAfter > TimeSpan.Zero
-        ? ValidateOptionsResult.Success
-        : ValidateOptionsResult.Fail($"{HealthOptions.SectionName}:{nameof(HealthOptions.AlertAfter)} must be positive");
+    public ValidateOptionsResult Validate(string? name, HealthOptions options)
+    {
+        List<string> failures = [];
+
+        if (options.AlertAfter <= TimeSpan.Zero)
+            failures.Add($"{HealthOptions.SectionName}:{nameof(HealthOptions.AlertAfter)} must be positive");
+
+        if (options.BlockedPause < TimeSpan.Zero)
+            failures.Add($"{HealthOptions.SectionName}:{nameof(HealthOptions.BlockedPause)} must be not negative");
+
+        return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
+    }
 }

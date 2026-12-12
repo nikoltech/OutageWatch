@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using OutageWatch.Core.Domain;
 
 namespace OutageWatch.Core.Application;
@@ -8,6 +9,7 @@ internal sealed class CheckScheduleUseCase(
     IStateStore store,
     INotifier notifier,
     HealthPolicy health,
+    IOptions<HealthOptions> healthOptions,
     TimeProvider time,
     ILogger<CheckScheduleUseCase> logger) : ICheckSchedule
 {
@@ -15,6 +17,13 @@ internal sealed class CheckScheduleUseCase(
     {
         var now = time.GetUtcNow();
         var state = await store.LoadAsync(ct) ?? new CheckState(null, null, Alerted: false);
+
+        if (state.BlockedAt is { } blockedAt && now - blockedAt < healthOptions.Value.BlockedPause)
+        {
+            logger.LogInformation("Source paused after Blocked until {PausedUntil:O}", blockedAt + healthOptions.Value.BlockedPause);
+            return;
+        }
+
         var result = await source.GetAsync(ct);
 
         var resultKind = Describe(result);
@@ -47,12 +56,14 @@ internal sealed class CheckScheduleUseCase(
             return;
         }
 
-        var next = new CheckState(snapshot, decision.FailingSince, decision.Alerted);
+        DateTimeOffset? nextBlockedAt = result is SourceResult.Blocked ? now : null;
+        var next = new CheckState(snapshot, decision.FailingSince, decision.Alerted, nextBlockedAt);
 
         // records are not compared: a snapshot holds lists, which records compare by reference
         var changed = !ReferenceEquals(next.LastSnapshot, state.LastSnapshot)
             || next.FailingSince != state.FailingSince
-            || next.Alerted != state.Alerted;
+            || next.Alerted != state.Alerted
+            || next.BlockedAt != state.BlockedAt;
 
         if (changed)
             await store.SaveAsync(next, ct);
