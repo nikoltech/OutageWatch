@@ -19,7 +19,7 @@
 - Образ — `.github/workflows/image.yml`:
   - Тригери: `push` у `main` зі змінами в `src/**`, `global.json`, `BannedSymbols.txt`, `.dockerignore` чи самому `image.yml`; `workflow_dispatch`. `tests/**` у фільтрі немає навмисно: `Dockerfile` відновлює тестовий проєкт, але ціль `final` його не містить.
   - Збирає `src/OutageWatch.Notifier/Dockerfile` з кореня репо, ціль `final`, і публікує `ghcr.io/nikoltech/outagewatch` з тегами `latest` і SHA коміту та міткою `org.opencontainers.image.source=https://github.com/${{ github.repository }}` (прив'язує пакет до репозиторію, щоб `check.yml` стягував його з `GITHUB_TOKEN`). Назва образу — літерал (GHCR вимагає нижній регістр, а вирази GitHub не вміють його змінити; назва репо публічна).
-  - `permissions`: `contents: read`, `packages: write`; вхід у GHCR — `GITHUB_TOKEN`. Дії — офіційні `docker/login-action`, `docker/build-push-action` на закріпленій мажорній версії, як `actions/*` у `ci.yml`.
+  - `permissions`: `contents: read`, `packages: write`; вхід у GHCR — `GITHUB_TOKEN`. Дії — офіційні `docker/login-action`, `docker/build-push-action`; вони й `actions/*` у `ci.yml` закріплені за повним SHA коміту з версією в коментарі (`.claude/rules/ci.md`).
 - Перевірка — `.github/workflows/check.yml`:
   - Тригери: `schedule` (`cron: '*/5 6-22 * * *'` і `cron: '0 23 * * *'`, обидва з `timezone: Europe/Kyiv`), `workflow_dispatch`.
   - Без `container:` і без дій (ADR 0009): кроки `docker login ghcr.io` (токен — `GITHUB_TOKEN` через `env`, `--password-stdin`), `docker pull --quiet ghcr.io/nikoltech/outagewatch:latest`, `docker run --rm -e …` цього образу — діють `ENTRYPOINT` і `WORKDIR /app` образу. `permissions`: лише `packages: read`.
