@@ -28,12 +28,15 @@ Match the surrounding code; these hold where it is silent.
 
 ## Readability
 
-Spare the reader's cognitive load: as little to hold in mind as possible, neither cryptic nor boilerplate.
+Spare the reader's cognitive load (KISS): as little to hold in mind as possible, neither cryptic nor boilerplate.
 
-- An abstraction earns its place: a contract between layers, a second implementation, or an I/O boundary tests replace. No pass-through wrappers, single-use interfaces or layers that only forward.
+- An abstraction earns its place (YAGNI): a contract between layers, a second implementation, or an I/O boundary tests replace. No pass-through wrappers, single-use interfaces, layers that only forward, or unused parameters, overloads and options.
+- Reuse (DRY): search for an existing helper or type before adding one.
 - Extract a method or variable when it gives the reader a name they need, such as a compound condition or a step of a long method; not to shorten code or for symmetry. Early returns over nesting.
 - Keep what changes together in one place.
-- Conventional over clever: the framework's built-in or a well-known pattern before a custom mechanism, a rare language feature or an unusual structure; a departure needs a reason the reader can find (comment or ADR).
+- Conventional over clever (least astonishment): the framework's built-in or a well-known pattern before a custom mechanism, a rare language feature or an unusual structure; a departure needs a reason the reader can find (comment or ADR).
+- Validate only at boundaries (input, configuration, external responses); inside, trust types and contracts.
+- Catch only to handle, translate or add context.
 - Time: inject `TimeProvider` for clock reads, delays and timeouts (`Task.Delay(…, timeProvider)`, Polly's `TimeProvider`); never `DateTime.Now`, `Task.Delay` or `Thread.Sleep` on the system clock.
 - Banned APIs: if the build bans symbols (`BannedSymbols.txt`), an `RS0030` error means use the replacement its message names; never suppress it (`#pragma`, `NoWarn`, `SuppressMessage`) or edit the list to make the build pass.
 - Concise, not dense: the shorter form while it reads at a glance; when an expression gets dense, name its parts rather than unroll it.
