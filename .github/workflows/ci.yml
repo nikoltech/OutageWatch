@@ -34,7 +34,7 @@ jobs:
       - name: Test
         run: >
           dotnet test --solution OutageWatch.slnx --configuration Release --no-build
-          --results-directory TestResults --report-xunit-trx
+          --results-directory TestResults --report-xunit-trx --output Detailed
 
       - name: Upload test results
         if: ${{ !cancelled() }}
