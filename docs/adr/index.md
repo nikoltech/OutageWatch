@@ -8,7 +8,7 @@
 |---|---|---|---|
 | [0001](0001-github-actions-hosting.md) | GitHub Actions як хостинг на час тестування | Ухвалено | Actions + Playwright, нуль витрат; постійний хостинг не обрано |
 | [0002](0002-scheduled-short-runs.md) | Короткі запуски за розкладом | Ухвалено | Не постійний цикл |
-| [0003](0003-dotnet-playwright.md) | .NET 10 і Playwright | Ухвалено | Справжній браузер проходить WAF |
+| [0003](0003-dotnet-playwright.md) | .NET 10 і Playwright | Ухвалено | Сайт віддає дані лише браузеру з JavaScript |
 | [0004](0004-docker-image-ghcr.md) | Власний Docker-образ у GHCR | Ухвалено | Браузер і код в образі, версії закріплені |
 | [0005](0005-telegram.md) | Telegram Bot API для сповіщень | Ухвалено | Viber і WhatsApp платні |
 | [0006](0006-state-repo-variable.md) | Стан у змінній репозиторію | Ухвалено | `STATE`, AES-GCM, без комітів |
