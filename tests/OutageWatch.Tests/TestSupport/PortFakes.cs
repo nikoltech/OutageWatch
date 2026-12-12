@@ -6,8 +6,14 @@ internal sealed class FakeScheduleSource(SourceResult result) : IScheduleSource
 {
     public Exception? Throws { get; set; }
 
-    public Task<SourceResult> GetAsync(CancellationToken ct) =>
-        Throws is null ? Task.FromResult(result) : Task.FromException<SourceResult>(Throws);
+    public int Calls { get; private set; }
+
+    public Task<SourceResult> GetAsync(CancellationToken ct)
+    {
+        Calls++;
+
+        return Throws is null ? Task.FromResult(result) : Task.FromException<SourceResult>(Throws);
+    }
 }
 
 internal sealed class FakeStateStore(CheckState? initial = null) : IStateStore

@@ -11,6 +11,7 @@ namespace OutageWatch.Tests.Application;
 public class CheckScheduleUseCaseTests
 {
     private static readonly TimeSpan AlertAfter = TimeSpan.FromMinutes(30);
+    private static readonly TimeSpan BlockedPause = TimeSpan.FromMinutes(30);
     private static readonly DateTimeOffset Start = new(2031, 3, 10, 12, 0, 0, TimeSpan.Zero);
     private static readonly Snapshot Current = SnapshotOf(DayOff(FirstDay, 1));
     private static readonly Snapshot Changed = SnapshotOf(DayOff(FirstDay, 2));
@@ -20,6 +21,7 @@ public class CheckScheduleUseCaseTests
 
     private readonly FakeTimeProvider clock = new(Start);
     private readonly FakeNotifier notifier = new();
+    private TimeSpan blockedPause = BlockedPause;
 
     [Fact]
     public async Task RunAsync_FirstRunOk_SendsCurrentScheduleAndSavesSnapshot()
@@ -208,6 +210,94 @@ public class CheckScheduleUseCaseTests
         Assert.Empty(store.Saved);
     }
 
+    [Fact]
+    public async Task RunAsync_Blocked_SavesBlockedAtNow()
+    {
+        var store = new FakeStateStore();
+
+        await RunAsync(new SourceResult.Blocked(), store);
+
+        Assert.Equal(new CheckState(null, Start, false, Start), Assert.Single(store.Saved));
+    }
+
+    [Fact]
+    public async Task RunAsync_InsideBlockedPause_SkipsSourceAndKeepsState()
+    {
+        var store = new FakeStateStore(new CheckState(Current, Start.AddMinutes(-10), false, Start.AddMinutes(-5)));
+        var source = new FakeScheduleSource(new SourceResult.Ok(Changed));
+
+        await CreateUseCase(source, store).RunAsync(CancellationToken.None);
+
+        Assert.Equal(0, source.Calls);
+        Assert.Empty(notifier.Sent);
+        Assert.Empty(store.Saved);
+    }
+
+    [Fact]
+    public async Task RunAsync_ExactlyAtBlockedPauseEnd_CallsSource()
+    {
+        var store = new FakeStateStore(new CheckState(Current, Start - BlockedPause, false, Start - BlockedPause));
+        var source = new FakeScheduleSource(new SourceResult.Ok(Current));
+
+        await CreateUseCase(source, store).RunAsync(CancellationToken.None);
+
+        Assert.Equal(1, source.Calls);
+    }
+
+    [Fact]
+    public async Task RunAsync_OkAfterBlockedPause_ClearsBlockedAtAndSendsRecovery()
+    {
+        var failingSince = Start.AddHours(-2);
+        var store = new FakeStateStore(new CheckState(Current, failingSince, Alerted: true, BlockedAt: Start - BlockedPause));
+
+        await RunAsync(new SourceResult.Ok(Current), store);
+
+        Assert.Equal([new Notification.SourceRecovered(failingSince, Start)], notifier.Sent);
+        Assert.Equal(new CheckState(Current, null, false), Assert.Single(store.Saved));
+    }
+
+    [Fact]
+    public async Task RunAsync_BlockedAgainAfterPause_UpdatesBlockedAtAndAlertsFromFirstFailure()
+    {
+        var firstFailure = Start.AddMinutes(-35);
+        var store = new FakeStateStore(new CheckState(Current, firstFailure, Alerted: false, BlockedAt: Start - BlockedPause));
+
+        await RunAsync(new SourceResult.Blocked(), store);
+
+        Assert.Equal([new Notification.SourceUnavailable(new SourceResult.Blocked(), firstFailure, Start)], notifier.Sent);
+        Assert.Equal(new CheckState(Current, firstFailure, true, Start), Assert.Single(store.Saved));
+    }
+
+    [Fact]
+    public async Task RunAsync_BlockedPauseZero_NeverPauses()
+    {
+        blockedPause = TimeSpan.Zero;
+        var store = new FakeStateStore(new CheckState(Current, Start, false, Start));
+        var source = new FakeScheduleSource(new SourceResult.Ok(Current));
+
+        await CreateUseCase(source, store).RunAsync(CancellationToken.None);
+
+        Assert.Equal(1, source.Calls);
+    }
+
+    [Theory]
+    [MemberData(nameof(NotBlockedResults))]
+    public async Task RunAsync_ResultOtherThanBlocked_DoesNotSetBlockedAt(SourceResult result)
+    {
+        var store = new FakeStateStore();
+
+        await RunAsync(result, store);
+
+        Assert.Null(Assert.Single(store.Saved).BlockedAt);
+    }
+
+    public static TheoryData<SourceResult> NotBlockedResults() => new()
+    {
+        new SourceResult.ScheduleMissing(),
+        Unavailable,
+        Failed,
+    };
+
     private Task RunAsync(SourceResult result, FakeStateStore store) =>
         CreateUseCase(new FakeScheduleSource(result), store).RunAsync(CancellationToken.None);
 
@@ -216,6 +306,7 @@ public class CheckScheduleUseCaseTests
         store,
         notifier,
         new HealthPolicy(Options.Create(new HealthOptions { AlertAfter = AlertAfter })),
+        Options.Create(new HealthOptions { AlertAfter = AlertAfter, BlockedPause = blockedPause }),
         clock,
         NullLogger<CheckScheduleUseCase>.Instance);
 }

@@ -202,7 +202,6 @@ public class ResiliencePipelineBuilderExtensionsTests
         AttemptTimeout = attemptTimeout ?? UnreachableTimeout,
         BreakerFailures = breakerFailures,
         MaxRequestsPerRun = maxRequests,
-        BlockedPause = TimeSpan.FromMinutes(30),
     };
 
     private ResiliencePipeline CreatePipeline(ResilienceOptions? options = null, Predicate<Exception>? shouldRetry = null,

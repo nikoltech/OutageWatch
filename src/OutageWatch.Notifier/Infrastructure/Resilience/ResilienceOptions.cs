@@ -17,9 +17,6 @@ public sealed class ResilienceOptions
 
     /// <summary>MaxRequestsPerRun caps the attempts an adapter makes in one run.</summary>
     public int MaxRequestsPerRun { get; set; }
-
-    /// <summary>BlockedPause is the pause between runs after a blocked one; only read here, applied by the scheduling workflow.</summary>
-    public TimeSpan BlockedPause { get; set; }
 }
 
 internal sealed class ResilienceOptionsValidator : IValidateOptions<ResilienceOptions>
@@ -45,9 +42,6 @@ internal sealed class ResilienceOptionsValidator : IValidateOptions<ResilienceOp
 
         if (options.MaxRequestsPerRun < 1)
             failures.Add(Invalid(nameof(ResilienceOptions.MaxRequestsPerRun), "at least 1"));
-
-        if (options.BlockedPause < TimeSpan.Zero)
-            failures.Add(Invalid(nameof(ResilienceOptions.BlockedPause), "not negative"));
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }
