@@ -34,7 +34,7 @@ OutageWatch.slnx
 - **Notifier (корінь)** — composition root: хост, DI, Options, логування, exit codes. Заходити: реєстрація нового адаптера, конфігурація, поведінка запуску.
 - **Infrastructure/Dtek** — реалізація `IScheduleSource`: сторінка ДТЕК через Playwright, розпізнавання WAF.
 - **Infrastructure/Messengers** — реалізації `INotifier`: формулювання пишуться один раз (`MessageText`), канали (`Telegram`, `WhatsApp`) лише розмічають; надсилає Telegram.
-- **Infrastructure/State** — реалізація `IStateStore`.
+- **Infrastructure/State** — реалізації `IStateStore`: зашифрований стан у змінній репозиторію GitHub (`State:Enabled`), інакше в пам'яті. Збої сховища — винятки.
 
 ## Наскрізні контракти
 

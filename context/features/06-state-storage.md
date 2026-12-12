@@ -96,3 +96,7 @@ Infrastructure/State/
   - у лозі живого тесту немає PAT, ключа й значення.
 
 ## Вже зроблено
+
+- Виконано все до стоп-точки: `StateOptions` і `GitHubStateOptions` із валідацією лише при `Enabled`, `StateCodec` (DTO з версією, AES-GCM), `GitHubVariableStateStore` (`GET`/`PATCH`/`POST`, конвеєр `state-github`), `AddState(config)`, `appsettings.json`, `.env.example`, `compose.yaml`, контекст (`State/AGENTS.md`, `architecture.md`, `configuration.md`, `tests/OutageWatch.Tests/AGENTS.md`, `roadmap.md`), тести: кодек, Options, сховище офлайн, `AddState`, captive dependencies, живий `[Fact(Explicit = true)]` (ще не запускався).
+- `CollectingLogger` з тестів Telegram винесено в `TestSupport`, бо він потрібен і тестам стану.
+- `docker compose run --rm --build notifier` з `State__Enabled=false` → код 0, у лозі `Source result: Ok`.
