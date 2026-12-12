@@ -201,6 +201,61 @@ public class GitHubVariableStateStoreTests
     }
 
     [Fact]
+    public async Task SaveAsync_NetworkFailureEveryTime_RetriesThenThrows()
+    {
+        var handler = Handler((_, _) => Task.FromException<HttpResponseMessage>(new HttpRequestException("made-up network failure")));
+
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(() => SaveAsync(handler, SavedState));
+
+        Assert.Null(ex.StatusCode);
+        Assert.Equal(Attempts, handler.Requests.Count);
+    }
+
+    [Fact]
+    public async Task SaveAsync_PatchTimesOutEveryTime_RetriesThenThrows()
+    {
+        var handler = Handler(async (_, ct) =>
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+            return StubGitHubHandler.Status(HttpStatusCode.NoContent);
+        });
+
+        await Assert.ThrowsAsync<TimeoutRejectedException>(() => SaveAsync(handler, SavedState, "--Resilience:AttemptTimeout=00:00:05"));
+
+        Assert.Equal(Attempts, handler.Requests.Count);
+    }
+
+    [Fact]
+    public async Task SaveAsync_CreateTimesOutEveryTime_RetriesCreateThenThrows()
+    {
+        var handler = Handler(async (call, ct) =>
+        {
+            if (call == 1)
+                return StubGitHubHandler.NotFound();
+
+            await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+            return StubGitHubHandler.Status(HttpStatusCode.Created);
+        });
+
+        await Assert.ThrowsAsync<TimeoutRejectedException>(() => SaveAsync(handler, SavedState, "--Resilience:AttemptTimeout=00:00:05"));
+
+        Assert.Equal(1 + Attempts, handler.Requests.Count);
+    }
+
+    [Fact]
+    public async Task SaveAsync_CreateNetworkFailureEveryTime_RetriesCreateThenThrows()
+    {
+        var handler = Handler((call, _) => call == 1
+            ? Task.FromResult(StubGitHubHandler.NotFound())
+            : Task.FromException<HttpResponseMessage>(new HttpRequestException("made-up network failure")));
+
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(() => SaveAsync(handler, SavedState));
+
+        Assert.Null(ex.StatusCode);
+        Assert.Equal(1 + Attempts, handler.Requests.Count);
+    }
+
+    [Fact]
     public async Task SaveAsync_CreateRejected_ThrowsWithoutRetry()
     {
         var handler = Handler((call, _) => Task.FromResult(
@@ -262,9 +317,9 @@ public class GitHubVariableStateStoreTests
         return await RunAsync(store.LoadAsync(cancellation ?? TestContext.Current.CancellationToken));
     }
 
-    private async Task SaveAsync(StubGitHubHandler handler, CheckState state, CancellationToken? cancellation = null)
+    private async Task SaveAsync(StubGitHubHandler handler, CheckState state, string? extraArg = null, CancellationToken? cancellation = null)
     {
-        using var host = BuildHost(handler);
+        using var host = BuildHost(handler, extraArg);
         var store = host.Services.GetRequiredService<IStateStore>();
 
         await RunAsync(store.SaveAsync(state, cancellation ?? TestContext.Current.CancellationToken));
