@@ -1,6 +1,8 @@
 name: check
 
 on:
+  push:
+    branches: [feature/07-deploy]
   schedule:
     - cron: '*/5 6-22 * * *'
       timezone: Europe/Kyiv
@@ -19,16 +21,25 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    container:
-      image: ghcr.io/nikoltech/outagewatch:latest
-      credentials:
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      # the image ENTRYPOINT does not apply under container:, and appsettings.json lives in /app
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # container: would print image layer ids and the image environment next to masked secrets (ADR 0009)
+      - name: Pull image
+        run: docker pull --quiet ghcr.io/nikoltech/outagewatch:latest
+
       - name: Check schedule
-        working-directory: /app
-        run: dotnet OutageWatch.Notifier.dll
+        run: >
+          docker run --rm
+          -e Telegram__Enabled -e State__Enabled -e State__GitHub__Repository
+          -e Dtek__AddressForm -e Dtek__House
+          -e Telegram__BotToken -e Telegram__ChatId
+          -e State__Key -e State__GitHub__PAT
+          ghcr.io/nikoltech/outagewatch:latest
         env:
           Telegram__Enabled: true
           State__Enabled: true
