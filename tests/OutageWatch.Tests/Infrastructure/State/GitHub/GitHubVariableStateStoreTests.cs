@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,7 +20,7 @@ public class GitHubVariableStateStoreTests
     private const string VariablePath = "/repos/made-up-owner/made-up-repo/actions/variables/STATE";
     private const string VariablesPath = "/repos/made-up-owner/made-up-repo/actions/variables";
     private const int Attempts = 3;
-    private static readonly TimeSpan ClockStep = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan AttemptTimeout = TimeSpan.FromSeconds(5);
     private static readonly DateTimeOffset Since = new(2031, 3, 10, 12, 5, 0, TimeSpan.FromHours(2));
     private static readonly CheckState SavedState = new(Schedules.SnapshotOf(Schedules.DayOff(Schedules.FirstDay, 3)), Since, true);
 
@@ -120,13 +121,9 @@ public class GitHubVariableStateStoreTests
     [Fact]
     public async Task LoadAsync_AttemptsTimeOutEveryTime_RetriesThenThrows()
     {
-        var handler = Handler(async (_, ct) =>
-        {
-            await Task.Delay(Timeout.InfiniteTimeSpan, ct);
-            return StubGitHubHandler.NotFound();
-        });
+        var handler = Handler((_, ct) => ExpireAttemptAsync(ct));
 
-        await Assert.ThrowsAsync<TimeoutRejectedException>(() => LoadAsync(handler, "--Resilience:AttemptTimeout=00:00:05"));
+        await Assert.ThrowsAsync<TimeoutRejectedException>(() => LoadAsync(handler, $"--Resilience:AttemptTimeout={AttemptTimeout}"));
 
         Assert.Equal(Attempts, handler.Requests.Count);
     }
@@ -214,13 +211,9 @@ public class GitHubVariableStateStoreTests
     [Fact]
     public async Task SaveAsync_PatchTimesOutEveryTime_RetriesThenThrows()
     {
-        var handler = Handler(async (_, ct) =>
-        {
-            await Task.Delay(Timeout.InfiniteTimeSpan, ct);
-            return StubGitHubHandler.Status(HttpStatusCode.NoContent);
-        });
+        var handler = Handler((_, ct) => ExpireAttemptAsync(ct));
 
-        await Assert.ThrowsAsync<TimeoutRejectedException>(() => SaveAsync(handler, SavedState, "--Resilience:AttemptTimeout=00:00:05"));
+        await Assert.ThrowsAsync<TimeoutRejectedException>(() => SaveAsync(handler, SavedState, $"--Resilience:AttemptTimeout={AttemptTimeout}"));
 
         Assert.Equal(Attempts, handler.Requests.Count);
     }
@@ -228,16 +221,9 @@ public class GitHubVariableStateStoreTests
     [Fact]
     public async Task SaveAsync_CreateTimesOutEveryTime_RetriesCreateThenThrows()
     {
-        var handler = Handler(async (call, ct) =>
-        {
-            if (call == 1)
-                return StubGitHubHandler.NotFound();
+        var handler = Handler((call, ct) => call == 1 ? Task.FromResult(StubGitHubHandler.NotFound()) : ExpireAttemptAsync(ct));
 
-            await Task.Delay(Timeout.InfiniteTimeSpan, ct);
-            return StubGitHubHandler.Status(HttpStatusCode.Created);
-        });
-
-        await Assert.ThrowsAsync<TimeoutRejectedException>(() => SaveAsync(handler, SavedState, "--Resilience:AttemptTimeout=00:00:05"));
+        await Assert.ThrowsAsync<TimeoutRejectedException>(() => SaveAsync(handler, SavedState, $"--Resilience:AttemptTimeout={AttemptTimeout}"));
 
         Assert.Equal(1 + Attempts, handler.Requests.Count);
     }
@@ -314,7 +300,7 @@ public class GitHubVariableStateStoreTests
         using var host = BuildHost(handler, extraArg);
         var store = host.Services.GetRequiredService<IStateStore>();
 
-        return await RunAsync(store.LoadAsync(cancellation ?? TestContext.Current.CancellationToken));
+        return await store.LoadAsync(cancellation ?? TestContext.Current.CancellationToken);
     }
 
     private async Task SaveAsync(StubGitHubHandler handler, CheckState state, string? extraArg = null, CancellationToken? cancellation = null)
@@ -322,7 +308,7 @@ public class GitHubVariableStateStoreTests
         using var host = BuildHost(handler, extraArg);
         var store = host.Services.GetRequiredService<IStateStore>();
 
-        await RunAsync(store.SaveAsync(state, cancellation ?? TestContext.Current.CancellationToken));
+        await store.SaveAsync(state, cancellation ?? TestContext.Current.CancellationToken);
     }
 
     private IHost BuildHost(StubGitHubHandler handler, string? extraArg = null)
@@ -348,26 +334,11 @@ public class GitHubVariableStateStoreTests
         return builder.Build();
     }
 
-    // advances the fake clock until the task completes, so a delay or timeout never waits for real time
-    private async Task<T> RunAsync<T>(Task<T> task)
+    // the attempt's timeout timer starts before the request reaches the handler, so advancing past it cancels ct at once
+    private async Task<HttpResponseMessage> ExpireAttemptAsync(CancellationToken ct)
     {
-        while (!task.IsCompleted)
-        {
-            _time.Advance(ClockStep);
-            await Task.Yield();
-        }
-
-        return await task;
-    }
-
-    private async Task RunAsync(Task task)
-    {
-        while (!task.IsCompleted)
-        {
-            _time.Advance(ClockStep);
-            await Task.Yield();
-        }
-
-        await task;
+        _time.Advance(AttemptTimeout);
+        await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+        throw new UnreachableException();
     }
 }

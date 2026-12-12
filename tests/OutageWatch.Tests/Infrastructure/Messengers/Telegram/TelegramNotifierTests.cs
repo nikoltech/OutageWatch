@@ -1,9 +1,9 @@
+using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Time.Testing;
 using OutageWatch.Core.Application;
 using OutageWatch.Core.Domain;
 using OutageWatch.Notifier.Hosting;
@@ -22,11 +22,11 @@ public class TelegramNotifierTests
     private const string ChatId = "-100987654";
     private const int Attempts = 3;
     private const string ShareUrlPrefix = "https://wa.me/?text=";
-    private static readonly TimeSpan ClockStep = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan AttemptTimeout = TimeSpan.FromSeconds(10);
     private static readonly DateTimeOffset CheckedAt = new(2031, 3, 10, 15, 40, 0, TimeSpan.FromHours(2));
     private static readonly DateTimeOffset Since = new(2031, 3, 10, 12, 5, 0, TimeSpan.Zero);
 
-    private readonly FakeTimeProvider _time = new();
+    private readonly TimerAwareTimeProvider _time = new();
     private readonly CollectingLogger _logs = new();
 
     [Fact]
@@ -114,16 +114,22 @@ public class TelegramNotifierTests
     public async Task SendAsync_TooManyRequests_WaitsRetryAfterBeforeTheNextAttempt()
     {
         const int RetryAfterSeconds = 5;
+        var retryAfter = TimeSpan.FromSeconds(RetryAfterSeconds);
         var handler = new StubTelegramHandler((call, _) => Task.FromResult(call == 1
             ? StubTelegramHandler.Error(HttpStatusCode.TooManyRequests, "Too Many Requests", $$"""{"retry_after":{{RetryAfterSeconds}}}""")
             : StubTelegramHandler.Sent()));
-        var start = _time.GetUtcNow();
+        using var host = BuildHost(handler);
 
-        var sent = await SendAsync(handler, new Notification.SourceRecovered(Since, CheckedAt));
+        var sending = host.Services.GetRequiredService<INotifier>().SendAsync(
+            new Notification.SourceRecovered(Since, CheckedAt), TestContext.Current.CancellationToken);
+        await _time.WaitForTimerAsync(retryAfter, TestContext.Current.CancellationToken);
+        var requestsBeforeTheWaitEnds = handler.Requests.Count;
+        _time.Advance(retryAfter);
+        var sent = await sending;
 
+        Assert.Equal(1, requestsBeforeTheWaitEnds);
         Assert.True(sent);
         Assert.Equal(2, handler.Requests.Count);
-        Assert.True(_time.GetUtcNow() - start >= TimeSpan.FromSeconds(RetryAfterSeconds), "The retry must wait for retry_after.");
     }
 
     [Fact]
@@ -159,13 +165,9 @@ public class TelegramNotifierTests
     [Fact]
     public async Task SendAsync_AttemptHangs_TimesOutRetriesThenReturnsFalse()
     {
-        var handler = new StubTelegramHandler(async (_, ct) =>
-        {
-            await Task.Delay(TimeSpan.FromHours(1), _time, ct);
-            return StubTelegramHandler.Sent();
-        });
+        var handler = new StubTelegramHandler((_, ct) => ExpireAttemptAsync(ct));
 
-        var sent = await SendAsync(handler, new Notification.SourceRecovered(Since, CheckedAt), "--Resilience:AttemptTimeout=00:00:10");
+        var sent = await SendAsync(handler, new Notification.SourceRecovered(Since, CheckedAt), $"--Resilience:AttemptTimeout={AttemptTimeout}");
 
         Assert.False(sent);
         Assert.Equal(Attempts, handler.Requests.Count);
@@ -180,8 +182,8 @@ public class TelegramNotifierTests
         var notifier = host.Services.GetRequiredService<INotifier>();
         var notification = new Notification.SourceRecovered(Since, CheckedAt);
 
-        await RunAsync(notifier.SendAsync(notification, TestContext.Current.CancellationToken));
-        var sent = await RunAsync(notifier.SendAsync(notification, TestContext.Current.CancellationToken));
+        await notifier.SendAsync(notification, TestContext.Current.CancellationToken);
+        var sent = await notifier.SendAsync(notification, TestContext.Current.CancellationToken);
 
         Assert.False(sent);
         Assert.Equal(Attempts, handler.Requests.Count);
@@ -195,8 +197,8 @@ public class TelegramNotifierTests
         var notifier = host.Services.GetRequiredService<INotifier>();
         var notification = new Notification.SourceRecovered(Since, CheckedAt);
 
-        Assert.True(await RunAsync(notifier.SendAsync(notification, TestContext.Current.CancellationToken)));
-        var sent = await RunAsync(notifier.SendAsync(notification, TestContext.Current.CancellationToken));
+        Assert.True(await notifier.SendAsync(notification, TestContext.Current.CancellationToken));
+        var sent = await notifier.SendAsync(notification, TestContext.Current.CancellationToken);
 
         Assert.False(sent);
         Assert.Single(handler.Requests);
@@ -256,7 +258,7 @@ public class TelegramNotifierTests
     {
         using var host = BuildHost(handler, extraArg);
 
-        return await RunAsync(host.Services.GetRequiredService<INotifier>().SendAsync(notification, TestContext.Current.CancellationToken));
+        return await host.Services.GetRequiredService<INotifier>().SendAsync(notification, TestContext.Current.CancellationToken);
     }
 
     private IHost BuildHost(StubTelegramHandler handler, string? extraArg = null)
@@ -281,15 +283,11 @@ public class TelegramNotifierTests
         return builder.Build();
     }
 
-    // advances the fake clock until the task completes, so a delay or timeout never waits for real time
-    private async Task<T> RunAsync<T>(Task<T> task)
+    // the attempt's timeout timer starts before the request reaches the handler, so advancing past it cancels ct at once
+    private async Task<HttpResponseMessage> ExpireAttemptAsync(CancellationToken ct)
     {
-        while (!task.IsCompleted)
-        {
-            _time.Advance(ClockStep);
-            await Task.Yield();
-        }
-
-        return await task;
+        _time.Advance(AttemptTimeout);
+        await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+        throw new UnreachableException();
     }
 }

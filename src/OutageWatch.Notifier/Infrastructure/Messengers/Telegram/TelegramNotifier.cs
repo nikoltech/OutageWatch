@@ -33,7 +33,10 @@ internal sealed class TelegramNotifier(
     private const int TooManyRequests = 429;
     private const int FirstServerError = 500;
 
-    private readonly TelegramBotClient _bot = new(telegram.Value.BotToken!, httpClients.CreateClient(HttpClientName));
+    // the client's own 429 retry waits on the system clock inside one attempt; the pipeline owns retries
+    private readonly TelegramBotClient _bot = new(
+        new TelegramBotClientOptions(telegram.Value.BotToken!) { RetryThreshold = 0 },
+        httpClients.CreateClient(HttpClientName));
     private readonly TimeZoneInfo _zone = TimeZoneInfo.FindSystemTimeZoneById(schedule.Value.TimeZone!);
 
     public async Task<bool> SendAsync(Notification notification, CancellationToken ct)
