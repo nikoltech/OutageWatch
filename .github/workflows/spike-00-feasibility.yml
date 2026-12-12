@@ -24,7 +24,7 @@ jobs:
           -e DTEK_ADDRESS_FORM -e STATE_PAT -e GITHUB_REPOSITORY -e GITHUB_EVENT_NAME
           outagewatch-spike-00
         env:
-          DTEK_ADDRESS_FORM: ${{ secrets.DTEK_ADDRESS_FORM }}
+          DTEK_ADDRESS_FORM: ${{ secrets.DTEK__ADDRESSFORM }}
           STATE_PAT: ${{ secrets.STATE_PAT }}
 
       - name: Publish summary
