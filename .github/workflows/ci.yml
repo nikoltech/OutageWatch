@@ -14,7 +14,7 @@ env:
 jobs:
   ci:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
         with:
@@ -34,7 +34,7 @@ jobs:
       - name: Test
         run: >
           dotnet test --solution OutageWatch.slnx --configuration Release --no-build
-          --results-directory TestResults --report-xunit-trx
+          --results-directory TestResults --report-xunit-trx --output Detailed --timeout 5m
 
       - name: Upload test results
         if: ${{ !cancelled() }}

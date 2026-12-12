@@ -28,6 +28,14 @@ public class CaptiveDependencyTests
     }
 
     [Fact]
+    public void Composition_StateEnabled_AllSingletonsDoNotDependOnShorterLivedServices()
+    {
+        var services = NotifierHost.CreateBuilder(["--State:Enabled=true"]).Services;
+
+        Assert.Empty(FindCaptiveDependencies(services));
+    }
+
+    [Fact]
     public void FindCaptiveDependencies_SingletonOnSingleton_ReportsNothing()
     {
         ServiceCollection services = new();

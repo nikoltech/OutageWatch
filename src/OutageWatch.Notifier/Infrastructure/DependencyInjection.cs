@@ -12,5 +12,5 @@ public static class DependencyInjection
         IConfiguration config) => services
         .AddDtek(config)
         .AddMessengers(config)
-        .AddState();
+        .AddState(config);
 }
