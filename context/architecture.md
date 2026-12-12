@@ -20,6 +20,7 @@ OutageWatch.slnx
 │        └─ State/                зашифрований стан
 ├─ tests/
 │  └─ OutageWatch.Tests           один тестовий проєкт
+├─ .github/workflows/             ci.yml, image.yml (образ у GHCR), check.yml (розклад)
 └─ docs/
    ├─ adr/                        ADR, індекс `index.md`
    └─ research/                   дослідження, індекс `index.md`
@@ -55,4 +56,4 @@ OutageWatch.slnx
 
 ## Майбутня структура — поки не чіпаємо
 
-За потреби Core і Infrastructure розділяються на окремі проєкти `OutageWatch.Domain`, `.Application`, `.Infrastructure` (один, теки за адаптерами) і `.Notifier`, з тестовим проєктом на кожен; workflow `ci.yml` (build + test) і `check.yml` (розклад). Лише за рішенням власника; потребує оновлення просторів імен (Sync namespaces). Окремі проєкти для адаптерів — лише при реальній потребі (наприклад, другий хост без Playwright).
+За потреби Core і Infrastructure розділяються на окремі проєкти `OutageWatch.Domain`, `.Application`, `.Infrastructure` (один, теки за адаптерами) і `.Notifier`, з тестовим проєктом на кожен; workflow `ci.yml` (build + test). Лише за рішенням власника; потребує оновлення просторів імен (Sync namespaces). Окремі проєкти для адаптерів — лише при реальній потребі (наприклад, другий хост без Playwright).

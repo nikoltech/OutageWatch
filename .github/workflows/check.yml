@@ -1,0 +1,41 @@
+name: check
+
+on:
+  schedule:
+    - cron: '*/5 6-22 * * *'
+      timezone: Europe/Kyiv
+    - cron: '0 23 * * *'
+      timezone: Europe/Kyiv
+  workflow_dispatch:
+
+permissions:
+  packages: read
+
+concurrency:
+  group: check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: ghcr.io/nikoltech/outagewatch:latest
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      # the image ENTRYPOINT does not apply under container:, and appsettings.json lives in /app
+      - name: Check schedule
+        working-directory: /app
+        run: dotnet OutageWatch.Notifier.dll
+        env:
+          Telegram__Enabled: true
+          State__Enabled: true
+          State__GitHub__Repository: ${{ github.repository }}
+          Dtek__AddressForm: ${{ secrets.Dtek__AddressForm }}
+          Dtek__House: ${{ secrets.Dtek__House }}
+          Telegram__BotToken: ${{ secrets.Telegram__BotToken }}
+          Telegram__ChatId: ${{ secrets.Telegram__ChatId }}
+          State__Key: ${{ secrets.State__Key }}
+          State__GitHub__PAT: ${{ secrets.State__GitHub__PAT }}
