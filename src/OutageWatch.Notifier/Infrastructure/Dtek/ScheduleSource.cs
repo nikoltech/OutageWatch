@@ -68,9 +68,9 @@ internal sealed class ScheduleSource(
 
         var fact = await TryReadFactAsync(page);
         if (fact is null)
-            return new RawPage(await page.ContentAsync(), null, "");
+            return new RawPage(await page.ContentAsync(), FactJson: null, AddressBody: "");
 
-        return new RawPage("", fact, await FetchAddressAsync(page, options.Value.AddressForm!));
+        return new RawPage(Html: "", fact, await FetchAddressAsync(page, options.Value.AddressForm!));
     }
 
     // the WAF challenge reloads the page by itself, so wait for the data rather than for a load event;

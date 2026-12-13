@@ -16,7 +16,7 @@ internal sealed class CheckScheduleUseCase(
     public async Task RunAsync(CancellationToken ct)
     {
         var now = time.GetUtcNow();
-        var state = await store.LoadAsync(ct) ?? new CheckState(null, null, Alerted: false);
+        var state = await store.LoadAsync(ct) ?? new CheckState(LastSnapshot: null, FailingSince: null, Alerted: false);
 
         if (state.BlockedAt is { } blockedAt && now - blockedAt < healthOptions.Value.BlockedPause)
         {
