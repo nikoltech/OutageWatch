@@ -9,8 +9,6 @@ public class StateCodecTests
     private const string EmptyState = """{"Version":2,"LastSnapshot":null,"FailingSince":null,"Alerted":false,"BlockedAt":null}""";
     private static readonly DateTimeOffset Since = new(2031, 3, 10, 12, 5, 0, TimeSpan.FromHours(2));
 
-    private readonly CollectingLogger _logs = new();
-
     [Fact]
     public void Decode_StateWithoutSnapshot_ReturnsTheSameState()
     {
@@ -106,23 +104,14 @@ public class StateCodecTests
 
     [Theory]
     [MemberData(nameof(NotBase64OrTooShort))]
-    public void Decode_ValueNotEncrypted_ReturnsNullAndWarns(string value)
-    {
-        var decoded = Decode(value);
-
-        Assert.Null(decoded);
-        Assert.Contains(_logs.Entries, entry => entry.Contains("cannot be read"));
-    }
+    public void Decode_ValueNotEncrypted_ReturnsNull(string value) => Assert.Null(Decode(value));
 
     [Fact]
-    public void Decode_ValueOfAnotherKey_ReturnsNullAndWarns()
+    public void Decode_ValueOfAnotherKey_ReturnsNull()
     {
         var value = StateCodecs.Create(StateCodecs.OtherKey).Encode(new CheckState(null, null, false));
 
-        var decoded = Decode(value);
-
-        Assert.Null(decoded);
-        Assert.Contains(_logs.Entries, entry => entry.Contains("cannot be read"));
+        Assert.Null(Decode(value));
     }
 
     [Fact]
@@ -136,24 +125,7 @@ public class StateCodecTests
 
     [Theory]
     [MemberData(nameof(UnreadablePlaintexts))]
-    public void Decode_PlaintextNotAState_ReturnsNullAndWarnsWithoutTheValue(string plain)
-    {
-        var value = StateCodecs.Seal(plain);
-
-        var decoded = Decode(value);
-
-        Assert.Null(decoded);
-        var warning = Assert.Single(_logs.Entries);
-        Assert.DoesNotContain(value, warning);
-    }
-
-    [Fact]
-    public void Decode_ReadableValue_DoesNotWarn()
-    {
-        Decode(Encode(new CheckState(null, null, false)));
-
-        Assert.Empty(_logs.Entries);
-    }
+    public void Decode_PlaintextNotAState_ReturnsNull(string plain) => Assert.Null(Decode(StateCodecs.Seal(plain)));
 
     public static TheoryData<string> NotBase64OrTooShort() => new()
     {
@@ -200,5 +172,5 @@ public class StateCodecTests
 
     private string Encode(CheckState state) => StateCodecs.Create().Encode(state);
 
-    private CheckState? Decode(string value) => StateCodecs.Create(logs: _logs).Decode(value);
+    private static CheckState? Decode(string value) => StateCodecs.Create().Decode(value);
 }

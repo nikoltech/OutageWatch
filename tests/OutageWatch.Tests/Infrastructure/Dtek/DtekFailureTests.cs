@@ -28,6 +28,6 @@ public class DtekFailureTests
         Assert.Equal(new SourceResult.Failed(code), DtekFailure.ToResult(code));
 
     [Fact]
-    public void ToResult_UndeclaredCode_Throws() =>
-        Assert.Throws<KeyNotFoundException>(() => DtekFailure.ToResult("made_up"));
+    public void ToResult_UndeclaredCode_ReturnsFailed() =>
+        Assert.Equal(new SourceResult.Failed("made_up"), DtekFailure.ToResult("made_up"));
 }

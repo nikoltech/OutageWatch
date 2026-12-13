@@ -5,7 +5,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OutageWatch.Core.Application;
 using OutageWatch.Notifier.Infrastructure.Resilience;
-using Polly;
 using Polly.Registry;
 using Polly.Timeout;
 
@@ -67,15 +66,7 @@ internal sealed class GitHubVariableStateStore(
         logger.LogInformation("State: created");
     }
 
-    public static void ConfigurePipeline(ResiliencePipelineBuilder builder, ResilienceOptions options, TimeProvider time)
-    {
-        builder.AddAdapterResilience(options, time, IsRetryable);
-
-        // the telemetry would log exception messages
-        builder.TelemetryListener = null;
-    }
-
-    private static bool IsRetryable(Exception ex) => ex switch
+    public static bool IsRetryable(Exception ex) => ex switch
     {
         TimeoutRejectedException => true,
         HttpRequestException { StatusCode: null } => true,
@@ -88,18 +79,24 @@ internal sealed class GitHubVariableStateStore(
 
     private CheckState? Decode(string body)
     {
+        var state = ReadVariable(body) is { } variable ? codec.Decode(variable.Value) : null;
+
+        if (state is null)
+            logger.LogWarning("State: the stored value cannot be read");
+
+        return state;
+    }
+
+    private static VariableDto? ReadVariable(string body)
+    {
         try
         {
-            var variable = JsonSerializer.Deserialize<VariableDto>(body, ResponseJson);
-            if (variable is not null)
-                return codec.Decode(variable.Value);
+            return JsonSerializer.Deserialize<VariableDto>(body, ResponseJson);
         }
         catch (JsonException)
         {
+            return null;
         }
-
-        logger.LogWarning("State: the stored value cannot be read");
-        return null;
     }
 
     private async Task<Reply> SendAsync(HttpMethod method, string path, object? body, CancellationToken ct) =>

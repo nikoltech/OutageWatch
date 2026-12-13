@@ -10,16 +10,15 @@ internal sealed class CheckRunner(
     TimeProvider time,
     ILogger<CheckRunner> logger)
 {
-    public async Task RunAsync(CancellationToken ct = default)
+    public async Task RunAsync()
     {
         using var deadline = new CancellationTokenSource(options.Value.Timeout, time);
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct, deadline.Token);
 
         try
         {
-            await check.RunAsync(timeout.Token);
+            await check.RunAsync(deadline.Token);
         }
-        catch (OperationCanceledException) when (deadline.IsCancellationRequested && !ct.IsCancellationRequested)
+        catch (OperationCanceledException) when (deadline.IsCancellationRequested)
         {
             logger.LogWarning("Check cancelled: run timeout exceeded");
         }

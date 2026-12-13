@@ -5,7 +5,6 @@ using OutageWatch.Core.Application;
 using OutageWatch.Notifier.Configuration;
 using OutageWatch.Notifier.Infrastructure.Resilience;
 using OutageWatch.Notifier.Infrastructure.State.GitHub;
-using Polly;
 
 namespace OutageWatch.Notifier.Infrastructure.State;
 
@@ -17,18 +16,12 @@ public static class DependencyInjection
 
     public static IServiceCollection AddState(this IServiceCollection services, IConfiguration config)
     {
-        services.AddValidatedOptions<StateOptions>(config, StateOptions.SectionName);
-        services.AddSingleton<IValidateOptions<StateOptions>, StateOptionsValidator>();
+        services.AddValidatedOptions<StateOptions, StateOptionsValidator>(config, StateOptions.SectionName);
 
-        // an unparsable flag is reported by the options validation; here it only means "off"
-        var enabledKey = $"{StateOptions.SectionName}:{nameof(StateOptions.Enabled)}";
-
-        if (!bool.TryParse(config[enabledKey], out var enabled) || !enabled)
+        if (!config.IsEnabled(StateOptions.SectionName))
             return services.AddSingleton<IStateStore, InMemoryStateStore>();
 
-        services.AddValidatedOptions<GitHubStateOptions>(config, GitHubStateOptions.SectionName);
-        services.AddSingleton<IValidateOptions<GitHubStateOptions>, GitHubStateOptionsValidator>();
-        services.AddResilienceOptions(config);
+        services.AddValidatedOptions<GitHubStateOptions, GitHubStateOptionsValidator>(config, GitHubStateOptions.SectionName);
 
         services.AddHttpClient(
             GitHubVariableStateStore.HttpClientName,
@@ -41,12 +34,7 @@ public static class DependencyInjection
                 client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
             });
 
-        services.AddResiliencePipeline(
-            GitHubVariableStateStore.PipelineName,
-            (builder, context) => GitHubVariableStateStore.ConfigurePipeline(
-                builder,
-                context.ServiceProvider.GetRequiredService<IOptions<ResilienceOptions>>().Value,
-                context.ServiceProvider.GetRequiredService<TimeProvider>()));
+        services.AddAdapterPipeline(config, GitHubVariableStateStore.PipelineName, (ex, _) => GitHubVariableStateStore.IsRetryable(ex));
         services.AddSingleton<StateCodec>();
         services.AddSingleton<IStateStore, GitHubVariableStateStore>();
         return services;

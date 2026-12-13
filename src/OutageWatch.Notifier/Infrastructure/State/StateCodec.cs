@@ -1,14 +1,13 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OutageWatch.Core.Application;
 
 namespace OutageWatch.Notifier.Infrastructure.State;
 
 /// <summary>StateCodec turns a <see cref="CheckState"/> into an encrypted string and back; it does not know where the string is kept.</summary>
-internal sealed class StateCodec(IOptions<StateOptions> options, ILogger<StateCodec> logger)
+internal sealed class StateCodec(IOptions<StateOptions> options)
 {
     private const int NonceSize = 12;
     private const int TagSize = 16;
@@ -38,18 +37,8 @@ internal sealed class StateCodec(IOptions<StateOptions> options, ILogger<StateCo
         return Convert.ToBase64String(packed);
     }
 
-    /// <summary>Decode returns the stored state, or null with a warning when the value cannot be read.</summary>
+    /// <summary>Decode returns the stored state, or null when the value cannot be read.</summary>
     public CheckState? Decode(string value)
-    {
-        var state = TryRead(value);
-
-        if (state is null)
-            logger.LogWarning("State: the stored value cannot be read");
-
-        return state;
-    }
-
-    private CheckState? TryRead(string value)
     {
         try
         {
