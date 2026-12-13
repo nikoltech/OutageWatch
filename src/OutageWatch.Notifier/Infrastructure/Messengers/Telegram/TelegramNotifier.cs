@@ -5,7 +5,6 @@ using OutageWatch.Notifier.Infrastructure.Messengers.MessageText;
 using OutageWatch.Notifier.Infrastructure.Messengers.WhatsApp;
 using OutageWatch.Notifier.Infrastructure.Resilience;
 using OutageWatch.Notifier.Infrastructure.Schedule;
-using Polly;
 using Polly.CircuitBreaker;
 using Polly.RateLimiting;
 using Polly.Registry;
@@ -63,18 +62,7 @@ internal sealed class TelegramNotifier(
         return true;
     }
 
-    public static void ConfigurePipeline(ResiliencePipelineBuilder builder, ResilienceOptions options, TimeProvider time)
-    {
-        builder.AddAdapterResilience(options, time, ex => IsRetryable(ex, options.AttemptTimeout), RetryAfterOf);
-
-        // the telemetry would log exception messages, which may quote the request URL with the token
-        builder.TelemetryListener = null;
-    }
-
-    private static InlineKeyboardMarkup WhatsAppButton(StyledText text) =>
-        new(InlineKeyboardButton.WithUrl(WhatsAppButtonText, WhatsAppShareUrl + Uri.EscapeDataString(WhatsAppFormatter.Format(text))));
-
-    private static bool IsRetryable(Exception ex, TimeSpan attemptTimeout) => ex switch
+    public static bool IsRetryable(Exception ex, TimeSpan attemptTimeout) => ex switch
     {
         TimeoutRejectedException => true,
         ApiRequestException { ErrorCode: TooManyRequests } api => RetryAfterOf(api) is not { } wait || wait <= attemptTimeout,
@@ -82,6 +70,14 @@ internal sealed class TelegramNotifier(
         RequestException => true,
         _ => false,
     };
+
+    public static TimeSpan? RetryAfterOf(Exception ex) =>
+        ex is ApiRequestException { ErrorCode: TooManyRequests, Parameters.RetryAfter: { } seconds }
+            ? TimeSpan.FromSeconds(seconds)
+            : null;
+
+    private static InlineKeyboardMarkup WhatsAppButton(StyledText text) =>
+        new(InlineKeyboardButton.WithUrl(WhatsAppButtonText, WhatsAppShareUrl + Uri.EscapeDataString(WhatsAppFormatter.Format(text))));
 
     // after the retries (or without them) these are expected failures; any other Bot API answer means a wrong token, chat or markup
     private static bool IsExpectedFailure(Exception ex) => ex switch
@@ -91,9 +87,4 @@ internal sealed class TelegramNotifier(
         RequestException => true,
         _ => false,
     };
-
-    private static TimeSpan? RetryAfterOf(Exception ex) =>
-        ex is ApiRequestException { ErrorCode: TooManyRequests, Parameters.RetryAfter: { } seconds }
-            ? TimeSpan.FromSeconds(seconds)
-            : null;
 }

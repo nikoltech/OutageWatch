@@ -5,7 +5,6 @@ using OutageWatch.Core.Application;
 using OutageWatch.Notifier.Configuration;
 using OutageWatch.Notifier.Infrastructure.Resilience;
 using OutageWatch.Notifier.Infrastructure.State.GitHub;
-using Polly;
 
 namespace OutageWatch.Notifier.Infrastructure.State;
 
@@ -26,7 +25,6 @@ public static class DependencyInjection
             return services.AddSingleton<IStateStore, InMemoryStateStore>();
 
         services.AddValidatedOptions<GitHubStateOptions, GitHubStateOptionsValidator>(config, GitHubStateOptions.SectionName);
-        services.AddResilienceOptions(config);
 
         services.AddHttpClient(
             GitHubVariableStateStore.HttpClientName,
@@ -39,12 +37,7 @@ public static class DependencyInjection
                 client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
             });
 
-        services.AddResiliencePipeline(
-            GitHubVariableStateStore.PipelineName,
-            (builder, context) => GitHubVariableStateStore.ConfigurePipeline(
-                builder,
-                context.ServiceProvider.GetRequiredService<IOptions<ResilienceOptions>>().Value,
-                context.ServiceProvider.GetRequiredService<TimeProvider>()));
+        services.AddAdapterPipeline(config, GitHubVariableStateStore.PipelineName, (ex, _) => GitHubVariableStateStore.IsRetryable(ex));
         services.AddSingleton<StateCodec>();
         services.AddSingleton<IStateStore, GitHubVariableStateStore>();
         return services;

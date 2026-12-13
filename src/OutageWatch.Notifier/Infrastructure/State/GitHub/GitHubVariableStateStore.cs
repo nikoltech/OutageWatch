@@ -5,7 +5,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OutageWatch.Core.Application;
 using OutageWatch.Notifier.Infrastructure.Resilience;
-using Polly;
 using Polly.Registry;
 using Polly.Timeout;
 
@@ -67,15 +66,7 @@ internal sealed class GitHubVariableStateStore(
         logger.LogInformation("State: created");
     }
 
-    public static void ConfigurePipeline(ResiliencePipelineBuilder builder, ResilienceOptions options, TimeProvider time)
-    {
-        builder.AddAdapterResilience(options, time, IsRetryable);
-
-        // the telemetry would log exception messages
-        builder.TelemetryListener = null;
-    }
-
-    private static bool IsRetryable(Exception ex) => ex switch
+    public static bool IsRetryable(Exception ex) => ex switch
     {
         TimeoutRejectedException => true,
         HttpRequestException { StatusCode: null } => true,
