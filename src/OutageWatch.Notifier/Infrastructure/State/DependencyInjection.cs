@@ -18,10 +18,7 @@ public static class DependencyInjection
     {
         services.AddValidatedOptions<StateOptions, StateOptionsValidator>(config, StateOptions.SectionName);
 
-        // an unparsable flag is reported by the options validation; here it only means "off"
-        var enabledKey = $"{StateOptions.SectionName}:{nameof(StateOptions.Enabled)}";
-
-        if (!bool.TryParse(config[enabledKey], out var enabled) || !enabled)
+        if (!config.IsEnabled(StateOptions.SectionName))
             return services.AddSingleton<IStateStore, InMemoryStateStore>();
 
         services.AddValidatedOptions<GitHubStateOptions, GitHubStateOptionsValidator>(config, GitHubStateOptions.SectionName);
