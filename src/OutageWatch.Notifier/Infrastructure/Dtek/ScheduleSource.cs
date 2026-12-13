@@ -6,7 +6,6 @@ using OutageWatch.Core.Application;
 using OutageWatch.Core.Domain;
 using OutageWatch.Notifier.Infrastructure.Dtek.Browser;
 using OutageWatch.Notifier.Infrastructure.Dtek.Parsing;
-using OutageWatch.Notifier.Infrastructure.Schedule;
 using Polly;
 using Polly.CircuitBreaker;
 using Polly.RateLimiting;
@@ -17,7 +16,6 @@ namespace OutageWatch.Notifier.Infrastructure.Dtek;
 
 internal sealed class ScheduleSource(
     IOptions<DtekOptions> options,
-    IOptions<ScheduleOptions> schedule,
     IPageSetup pageSetup,
     ResiliencePipelineProvider<string> pipelines,
     ILogger<ScheduleSource> logger) : IScheduleSource
@@ -49,7 +47,7 @@ internal sealed class ScheduleSource(
             return DtekFailure.ToResult(DtekFailure.BrowserFailed);
         }
 
-        return ToResult(SnapshotParser.Parse(raw, options.Value.HouseKey, TimeZoneInfo.FindSystemTimeZoneById(schedule.Value.TimeZone!)));
+        return ToResult(SnapshotParser.Parse(raw, options.Value.HouseKey, TimeZoneInfo.FindSystemTimeZoneById(ScheduleTime.ZoneId)));
     }
 
     // Playwright .NET reports its own timeouts as System.TimeoutException, not as PlaywrightException

@@ -153,4 +153,6 @@ public static IServiceCollection AddInfrastructure(this IServiceCollection servi
 - Spec написано.
 - `K1`–`K5` виконано, по коміту на пункт; збірка з `TreatWarningsAsErrors` без попереджень.
 - Перша реалізація `K6` (`84a1757`, ідемпотентний `AddValidatedOptions`) відкинута за рев'ю: перевіряла повтор неповно; `K6` переписано — параметри запобіжників у опціях модулів.
-- Офлайн-тести браузера в Docker не запускались (пропущено).
+- `K6` виконано одним комітом поверх `84a1757` (він скасований у ньому): параметри запобіжників у `Dtek`, `Telegram`, `State:GitHub`; `ScheduleTime.ZoneId` замість `Schedule`.
+- Тестів: на `main` 435, після етапу 435: видалено `Build_NothingConfigured_ReadsKyivScheduleZone` (1) і `Build_ScheduleZoneInvalid_ReportsSetting` (2 випадки); додано `ZoneId_KyivScheduleZone_ExistsInTheSystem` (1) і `Build_ModuleResilienceOverridden_ChangesOnlyThatModule` (2 випадки). Решта правок тестів — лише аргументи й конструктори. 8 пропущених — як і до етапу (Docker, live).
+- Офлайн-тести браузера в Docker: 5 з 5 пройдено.

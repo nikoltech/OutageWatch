@@ -1,11 +1,7 @@
-using Microsoft.Extensions.Options;
-
 namespace OutageWatch.Notifier.Infrastructure.Resilience;
 
 public sealed class ResilienceOptions
 {
-    public const string SectionName = "Resilience";
-
     public int Attempts { get; set; }
 
     public TimeSpan RetryDelay { get; set; }
@@ -17,35 +13,4 @@ public sealed class ResilienceOptions
 
     /// <summary>MaxRequestsPerRun caps the attempts an adapter makes in one run.</summary>
     public int MaxRequestsPerRun { get; set; }
-}
-
-internal sealed class ResilienceOptionsValidator : IValidateOptions<ResilienceOptions>
-{
-    // a circuit breaker cannot judge a streak shorter than two calls
-    private const int MinBreakerFailures = 2;
-
-    public ValidateOptionsResult Validate(string? name, ResilienceOptions options)
-    {
-        List<string> failures = [];
-
-        if (options.Attempts < 1)
-            failures.Add(Invalid(nameof(ResilienceOptions.Attempts), "at least 1"));
-
-        if (options.RetryDelay < TimeSpan.Zero)
-            failures.Add(Invalid(nameof(ResilienceOptions.RetryDelay), "not negative"));
-
-        if (options.AttemptTimeout <= TimeSpan.Zero)
-            failures.Add(Invalid(nameof(ResilienceOptions.AttemptTimeout), "positive"));
-
-        if (options.BreakerFailures < MinBreakerFailures)
-            failures.Add(Invalid(nameof(ResilienceOptions.BreakerFailures), $"at least {MinBreakerFailures}"));
-
-        if (options.MaxRequestsPerRun < 1)
-            failures.Add(Invalid(nameof(ResilienceOptions.MaxRequestsPerRun), "at least 1"));
-
-        return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
-    }
-
-    private static string Invalid(string setting, string requirement) =>
-        $"{ResilienceOptions.SectionName}:{setting} must be {requirement}";
 }

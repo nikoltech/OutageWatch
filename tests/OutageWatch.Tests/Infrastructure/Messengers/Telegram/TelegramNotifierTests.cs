@@ -169,7 +169,7 @@ public class TelegramNotifierTests
     {
         var handler = new StubTelegramHandler((_, ct) => ExpireAttemptAsync(ct));
 
-        var sent = await SendAsync(handler, new Notification.SourceRecovered(Since, CheckedAt), $"--Resilience:AttemptTimeout={AttemptTimeout}");
+        var sent = await SendAsync(handler, new Notification.SourceRecovered(Since, CheckedAt), $"--Telegram:Resilience:AttemptTimeout={AttemptTimeout}");
 
         Assert.False(sent);
         Assert.Equal(Attempts, handler.Requests.Count);
@@ -195,7 +195,7 @@ public class TelegramNotifierTests
     public async Task SendAsync_MoreRequestsThanLimit_ReturnsFalseForTheExcess()
     {
         var handler = new StubTelegramHandler((_, _) => Task.FromResult(StubTelegramHandler.Sent()));
-        using var host = BuildHost(handler, "--Resilience:MaxRequestsPerRun=1");
+        using var host = BuildHost(handler, "--Telegram:Resilience:MaxRequestsPerRun=1");
         var notifier = host.Services.GetRequiredService<INotifier>();
         var notification = new Notification.SourceRecovered(Since, CheckedAt);
 
@@ -274,8 +274,8 @@ public class TelegramNotifierTests
             "--Telegram:Enabled=true",
             $"--Telegram:BotToken={BotToken}",
             $"--Telegram:ChatId={ChatId}",
-            "--Resilience:RetryDelay=00:00:00",
-            $"--Resilience:AttemptTimeout={UnreachableTimeout}",
+            "--Telegram:Resilience:RetryDelay=00:00:00",
+            $"--Telegram:Resilience:AttemptTimeout={UnreachableTimeout}",
             .. extraArg is null ? (string[])[] : [extraArg],
         ]);
         builder.Services.AddSingleton<TimeProvider>(_time);

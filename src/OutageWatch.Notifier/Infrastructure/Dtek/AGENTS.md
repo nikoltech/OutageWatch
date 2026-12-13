@@ -9,5 +9,5 @@
 - Never disguise the browser or get around the WAF: no User-Agent spoofing, stealth plugins or challenge solving. When blocked, return `Blocked`.
 - Pick the house by its exact DTEK key: Options `House` without the `DtekOptions.HousePrefix` (`house:`); key missing from the response → `Failed(house_missing)`.
 - Failure codes are declared in `DtekFailure.cs`, which lists the temporary (`Unavailable`) ones; any other code is permanent (`Failed`). Parsers return the code and, for `bad_date`, the rejected date string.
-- The schedule time zone is `Schedule:TimeZone`, passed to the parsers.
+- The schedule time zone is `ScheduleTime.ZoneId`, passed to the parsers.
 - Resilience telemetry is off for this adapter and `RawPage.ToString` hides its content: attempt results and exception messages would put the address response and the sub-queues in the log.

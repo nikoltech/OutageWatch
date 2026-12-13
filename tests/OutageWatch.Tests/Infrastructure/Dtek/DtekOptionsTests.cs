@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Options;
 using OutageWatch.Notifier.Infrastructure.Dtek;
 using OutageWatch.Notifier.Infrastructure.Resilience;
 
@@ -13,8 +12,7 @@ public class DtekOptionsTests
     private static readonly TimeSpan BrowserTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan AttemptTimeout = TimeSpan.FromSeconds(30);
 
-    private static readonly DtekOptionsValidator Validator =
-        new(Options.Create(new ResilienceOptions { AttemptTimeout = AttemptTimeout }));
+    private static readonly DtekOptionsValidator Validator = new();
 
     [Fact]
     public void Validate_AllSettingsValid_Succeeds()
@@ -57,5 +55,12 @@ public class DtekOptionsTests
         House = house,
         PageTimeout = BrowserTimeout,
         FactTimeout = BrowserTimeout,
+        Resilience = new ResilienceOptions
+        {
+            Attempts = 3,
+            AttemptTimeout = AttemptTimeout,
+            BreakerFailures = 3,
+            MaxRequestsPerRun = 10,
+        },
     };
 }

@@ -13,6 +13,8 @@ Schedule models and the rules that decide what counts as a change. Pure code: no
 - Hourly slots merge into intervals of the same state; `first` / `second` split an hour at :30.
 - Each interval has a duration (e.g. 2 h 30 min).
 
+- `ScheduleTime.ZoneId` — the time zone of the schedule and of "now"; adapters convert, Domain does not.
+
 ## Diff
 
 - `SnapshotDiff.Compare(old, new)` is a pure function returning a list of changes.

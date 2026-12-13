@@ -14,13 +14,6 @@ internal static class OptionsServiceCollectionExtensions
         where TOptions : class
         where TValidator : class, IValidateOptions<TOptions>
     {
-        // every module that reads these options registers them; a second Configure would bind the section again
-        var isRegistered = services.Any(descriptor =>
-            descriptor.ServiceType == typeof(IValidateOptions<TOptions>) && descriptor.ImplementationType == typeof(TValidator));
-
-        if (isRegistered)
-            return services.AddOptions<TOptions>();
-
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<TOptions>, TValidator>());
 
         var section = config.GetSection(sectionName);

@@ -85,7 +85,7 @@ public class ScheduleSourceOfflineTests
             $"--Dtek:AddressForm={AddressForm}",
             $"--Dtek:House={DtekOptions.HousePrefix}{house}",
             "--Dtek:FactTimeout=00:00:00.5",
-            "--Resilience:RetryDelay=00:00:00",
+            "--Dtek:Resilience:RetryDelay=00:00:00",
         ]);
         builder.Services.AddSingleton<IPageSetup>(new RecordedDtekPages(servePage, DtekFiles.ReadAddress()));
         using var host = builder.Build();

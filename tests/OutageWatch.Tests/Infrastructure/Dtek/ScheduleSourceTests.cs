@@ -5,7 +5,6 @@ using OutageWatch.Core.Application;
 using OutageWatch.Notifier.Infrastructure.Dtek;
 using OutageWatch.Notifier.Infrastructure.Dtek.Browser;
 using OutageWatch.Notifier.Infrastructure.Resilience;
-using OutageWatch.Notifier.Infrastructure.Schedule;
 using Polly;
 using Polly.Registry;
 using Polly.Simmy;
@@ -72,7 +71,6 @@ public class ScheduleSourceTests
 
         return new ScheduleSource(
             Options.Create(new DtekOptions()),
-            Options.Create(new ScheduleOptions()),
             new SkipHeavyResources(),
             pipelines,
             NullLogger<ScheduleSource>.Instance);

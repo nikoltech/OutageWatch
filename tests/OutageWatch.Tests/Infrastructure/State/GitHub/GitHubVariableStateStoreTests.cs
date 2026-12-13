@@ -123,7 +123,7 @@ public class GitHubVariableStateStoreTests
     {
         var handler = Handler((_, ct) => ExpireAttemptAsync(ct));
 
-        await Assert.ThrowsAsync<TimeoutRejectedException>(() => LoadAsync(handler, $"--Resilience:AttemptTimeout={AttemptTimeout}"));
+        await Assert.ThrowsAsync<TimeoutRejectedException>(() => LoadAsync(handler, $"--State:GitHub:Resilience:AttemptTimeout={AttemptTimeout}"));
 
         Assert.Equal(Attempts, handler.Requests.Count);
     }
@@ -213,7 +213,7 @@ public class GitHubVariableStateStoreTests
     {
         var handler = Handler((_, ct) => ExpireAttemptAsync(ct));
 
-        await Assert.ThrowsAsync<TimeoutRejectedException>(() => SaveAsync(handler, SavedState, $"--Resilience:AttemptTimeout={AttemptTimeout}"));
+        await Assert.ThrowsAsync<TimeoutRejectedException>(() => SaveAsync(handler, SavedState, $"--State:GitHub:Resilience:AttemptTimeout={AttemptTimeout}"));
 
         Assert.Equal(Attempts, handler.Requests.Count);
     }
@@ -223,7 +223,7 @@ public class GitHubVariableStateStoreTests
     {
         var handler = Handler((call, ct) => call == 1 ? Task.FromResult(StubGitHubHandler.NotFound()) : ExpireAttemptAsync(ct));
 
-        await Assert.ThrowsAsync<TimeoutRejectedException>(() => SaveAsync(handler, SavedState, $"--Resilience:AttemptTimeout={AttemptTimeout}"));
+        await Assert.ThrowsAsync<TimeoutRejectedException>(() => SaveAsync(handler, SavedState, $"--State:GitHub:Resilience:AttemptTimeout={AttemptTimeout}"));
 
         Assert.Equal(1 + Attempts, handler.Requests.Count);
     }
@@ -323,8 +323,8 @@ public class GitHubVariableStateStoreTests
             $"--State:Key={StateCodecs.Key}",
             "--State:GitHub:Repository=made-up-owner/made-up-repo",
             $"--State:GitHub:PAT={Pat}",
-            "--Resilience:RetryDelay=00:00:00",
-            "--Resilience:AttemptTimeout=1.00:00:00",
+            "--State:GitHub:Resilience:RetryDelay=00:00:00",
+            "--State:GitHub:Resilience:AttemptTimeout=1.00:00:00",
             .. extraArg is null ? (string[])[] : [extraArg],
         ]);
         builder.Services.AddSingleton<TimeProvider>(_time);

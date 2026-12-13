@@ -1,3 +1,4 @@
+using OutageWatch.Notifier.Infrastructure.Resilience;
 using OutageWatch.Notifier.Infrastructure.State.GitHub;
 
 namespace OutageWatch.Tests.Infrastructure.State.GitHub;
@@ -74,11 +75,19 @@ public class GitHubStateOptionsTests
     [Fact]
     public void Validate_NothingSet_ReportsEverySettingWithoutValues()
     {
-        var result = Validator.Validate(null, new GitHubStateOptions());
+        var result = Validator.Validate(null, new GitHubStateOptions { Resilience = ValidResilience });
 
         Assert.Equal(3, result.Failures!.Count());
     }
 
     private static GitHubStateOptions Options(string? repository = Repository, string? pat = Pat, string? variable = Variable) =>
-        new() { Repository = repository, PAT = pat, Variable = variable };
+        new() { Repository = repository, PAT = pat, Variable = variable, Resilience = ValidResilience };
+
+    private static ResilienceOptions ValidResilience => new()
+    {
+        Attempts = 3,
+        AttemptTimeout = TimeSpan.FromSeconds(30),
+        BreakerFailures = 3,
+        MaxRequestsPerRun = 10,
+    };
 }

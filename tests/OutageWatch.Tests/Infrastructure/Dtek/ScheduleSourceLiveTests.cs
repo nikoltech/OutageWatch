@@ -9,7 +9,7 @@ public class ScheduleSourceLiveTests
 {
     private const string AddressFormKey = "Dtek__AddressForm";
     private const string HouseKey = "Dtek__House";
-    private const string NoRetries = "--Resilience:Attempts=1";
+    private const string NoRetries = "--Dtek:Resilience:Attempts=1";
 
     // asserts only the kind of result and prints nothing: the settings are private
     [Fact(Explicit = true)]
