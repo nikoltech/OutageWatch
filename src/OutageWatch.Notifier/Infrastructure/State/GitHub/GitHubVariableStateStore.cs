@@ -79,18 +79,24 @@ internal sealed class GitHubVariableStateStore(
 
     private CheckState? Decode(string body)
     {
+        var state = ReadVariable(body) is { } variable ? codec.Decode(variable.Value) : null;
+
+        if (state is null)
+            logger.LogWarning("State: the stored value cannot be read");
+
+        return state;
+    }
+
+    private static VariableDto? ReadVariable(string body)
+    {
         try
         {
-            var variable = JsonSerializer.Deserialize<VariableDto>(body, ResponseJson);
-            if (variable is not null)
-                return codec.Decode(variable.Value);
+            return JsonSerializer.Deserialize<VariableDto>(body, ResponseJson);
         }
         catch (JsonException)
         {
+            return null;
         }
-
-        logger.LogWarning("State: the stored value cannot be read");
-        return null;
     }
 
     private async Task<Reply> SendAsync(HttpMethod method, string path, object? body, CancellationToken ct) =>
