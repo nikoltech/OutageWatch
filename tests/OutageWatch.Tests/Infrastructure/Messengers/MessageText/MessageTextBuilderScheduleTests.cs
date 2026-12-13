@@ -134,6 +134,16 @@ public class MessageTextBuilderScheduleTests
     }
 
     [Fact]
+    public void Build_ThreeQueuesWithAddressOutage_PutsItBetweenTheLastShownQueueAndTheListOfAllQueues()
+    {
+        var snapshot = ThreeQueues() with { AddressOutage = Schedules.Outage };
+
+        var text = Build(Current(snapshot, LocalAt(15, 40)));
+
+        Assert.Contains("Завтра — ще не опублікований.\n\nReason A\n\nУсі підчерги будинку: 9.9, 9.8, 9.7", text);
+    }
+
+    [Fact]
     public void Build_OneQueue_HasNoListOfAllQueues()
     {
         var text = Build(Current(Schedules.SnapshotOf(AfternoonOutage), LocalAt(15, 40)));
