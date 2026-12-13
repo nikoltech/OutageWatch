@@ -16,7 +16,7 @@ public class CheckRunnerTests
         var check = new FakeCheck();
         var runner = CreateRunner(check, LongTimeout);
 
-        await runner.RunAsync(TestContext.Current.CancellationToken);
+        await runner.RunAsync();
 
         Assert.Equal(1, check.Runs);
     }
@@ -28,7 +28,7 @@ public class CheckRunnerTests
         var time = new FakeTimeProvider();
         var runner = CreateRunner(check, LongTimeout, time);
 
-        var run = runner.RunAsync(TestContext.Current.CancellationToken);
+        var run = runner.RunAsync();
         time.Advance(LongTimeout);
         await run;
 
@@ -36,25 +36,11 @@ public class CheckRunnerTests
     }
 
     [Fact]
-    public async Task RunAsync_CallerCancels_PropagatesCancellation()
-    {
-        var check = new FakeCheck { Hang = true };
-        var runner = CreateRunner(check, LongTimeout);
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-
-        var run = runner.RunAsync(cts.Token);
-        await cts.CancelAsync();
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
-    }
-
-    [Fact]
     public async Task RunAsync_CheckFails_PropagatesFailure()
     {
         var runner = CreateRunner(new FakeCheck { Fail = true }, LongTimeout);
-        var ct = TestContext.Current.CancellationToken;
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => runner.RunAsync(ct));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => runner.RunAsync());
     }
 
     private static CheckRunner CreateRunner(ICheckSchedule check, TimeSpan timeout, TimeProvider? time = null) =>
