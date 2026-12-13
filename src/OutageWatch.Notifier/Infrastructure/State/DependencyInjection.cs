@@ -17,8 +17,7 @@ public static class DependencyInjection
 
     public static IServiceCollection AddState(this IServiceCollection services, IConfiguration config)
     {
-        services.AddValidatedOptions<StateOptions>(config, StateOptions.SectionName);
-        services.AddSingleton<IValidateOptions<StateOptions>, StateOptionsValidator>();
+        services.AddValidatedOptions<StateOptions, StateOptionsValidator>(config, StateOptions.SectionName);
 
         // an unparsable flag is reported by the options validation; here it only means "off"
         var enabledKey = $"{StateOptions.SectionName}:{nameof(StateOptions.Enabled)}";
@@ -26,8 +25,7 @@ public static class DependencyInjection
         if (!bool.TryParse(config[enabledKey], out var enabled) || !enabled)
             return services.AddSingleton<IStateStore, InMemoryStateStore>();
 
-        services.AddValidatedOptions<GitHubStateOptions>(config, GitHubStateOptions.SectionName);
-        services.AddSingleton<IValidateOptions<GitHubStateOptions>, GitHubStateOptionsValidator>();
+        services.AddValidatedOptions<GitHubStateOptions, GitHubStateOptionsValidator>(config, GitHubStateOptions.SectionName);
         services.AddResilienceOptions(config);
 
         services.AddHttpClient(

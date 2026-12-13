@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using OutageWatch.Core.Application;
+using OutageWatch.Notifier.Configuration;
 using OutageWatch.Notifier.Infrastructure.Resilience;
 using OutageWatch.Notifier.Infrastructure.Schedule;
 using Polly;
@@ -13,7 +14,7 @@ public static class DependencyInjection
     public static IServiceCollection AddTelegramNotifier(this IServiceCollection services, IConfiguration config)
     {
         services.AddResilienceOptions(config);
-        services.AddScheduleOptions(config);
+        services.AddValidatedOptions<ScheduleOptions, ScheduleOptionsValidator>(config, ScheduleOptions.SectionName);
 
         // the token is in the URL path, and the standard logging hides only the query
         services.AddHttpClient(TelegramNotifier.HttpClientName).RemoveAllLoggers();

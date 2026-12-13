@@ -11,9 +11,7 @@ public static class DependencyInjection
     /// <summary>AddResilienceOptions binds the shared Resilience section; it is safe to call from every adapter module.</summary>
     public static IServiceCollection AddResilienceOptions(this IServiceCollection services, IConfiguration config)
     {
-        services.AddValidatedOptions<ResilienceOptions>(config, ResilienceOptions.SectionName);
-        services.TryAddEnumerable(
-            ServiceDescriptor.Singleton<IValidateOptions<ResilienceOptions>, ResilienceOptionsValidator>());
+        services.AddValidatedOptions<ResilienceOptions, ResilienceOptionsValidator>(config, ResilienceOptions.SectionName);
         return services;
     }
 }

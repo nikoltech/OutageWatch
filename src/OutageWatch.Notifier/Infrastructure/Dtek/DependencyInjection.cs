@@ -14,10 +14,9 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddDtek(this IServiceCollection services, IConfiguration config)
     {
-        services.AddValidatedOptions<DtekOptions>(config, DtekOptions.SectionName);
-        services.AddSingleton<IValidateOptions<DtekOptions>, DtekOptionsValidator>();
+        services.AddValidatedOptions<DtekOptions, DtekOptionsValidator>(config, DtekOptions.SectionName);
         services.AddResilienceOptions(config);
-        services.AddScheduleOptions(config);
+        services.AddValidatedOptions<ScheduleOptions, ScheduleOptionsValidator>(config, ScheduleOptions.SectionName);
         services.AddResiliencePipeline(
             ScheduleSource.PipelineName,
             (builder, context) =>
