@@ -18,7 +18,10 @@ internal static class TelegramFormatter
 
     private static string Format(TextSpan span)
     {
-        var escaped = span.Text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+        var escaped = span.Text
+            .Replace("&", "&amp;")
+            .Replace("<", "&lt;")
+            .Replace(">", "&gt;");
 
         return span.Role switch
         {

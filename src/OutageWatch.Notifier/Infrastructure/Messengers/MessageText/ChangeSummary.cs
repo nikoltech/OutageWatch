@@ -77,7 +77,10 @@ internal static class ChangeSummary
     private static string Outages(QueueSchedule queue, DateOnly date)
     {
         var day = queue.Today.Date == date ? queue.Today : queue.Tomorrow;
-        var outages = day?.Intervals.Where(interval => interval.State == PowerState.Off).Select(Span).ToArray() ?? [];
+        var outages = day?.Intervals
+            .Where(interval => interval.State == PowerState.Off)
+            .Select(Span)
+            .ToArray() ?? [];
 
         return outages.Length == 0 ? "без відключень" : $"відключення {string.Join(", ", outages)}";
     }
