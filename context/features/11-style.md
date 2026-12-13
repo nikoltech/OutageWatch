@@ -1,15 +1,15 @@
 # 11. Стиль коду за рев'ю
 
-Складність: низька (механічні правки за точним spec; поведінка не змінюється)
+Складність: низька (механічні правки за точним spec; поведінка застосунку не змінюється)
 
 ## Мета
 
-Привести `src/` у відповідність із розділом «Style» `.claude/rules/dotnet/code.md` за пунктами «Код» із «Дрібниць» рев'ю від 13.12.2026 (`docs/reviews/2026-12-13-code-review.md`), не змінюючи поведінки.
+Привести `src/` у відповідність із розділом «Style» `.claude/rules/dotnet/code.md` за пунктами «Код» із «Дрібниць» рев'ю від 13.12.2026 (`docs/reviews/2026-12-13-code-review.md`) і зробити реєстрацію опцій ідемпотентною, не змінюючи поведінки застосунку.
 
 ## Як виконувати
 
 - Виконавець — одна сесія на Sonnet, effort medium, без субагентів.
-- Порядок і коміти: `K1`–`K5`, один коміт на пункт; кожен коміт збирається й проходить тести сам.
+- Порядок і коміти: `K1`–`K6`, один коміт на пункт; кожен коміт збирається й проходить тести сам.
 - Правити лише рядки, названі в пункті; решту файлу не форматувати.
 - Якщо правка не збирається або падає тест за 2–3 спроби — зупинитися й написати власникові.
 
@@ -84,6 +84,25 @@ public static IServiceCollection AddInfrastructure(this IServiceCollection servi
 
 **K5. Ім'я `HttpClient` Telegram за операцією.** `Notifier/Infrastructure/Messengers/Telegram/TelegramNotifier.cs`: `HttpClientName = "telegram-send"` (як `PipelineName`; у `GitHubVariableStateStore` обидва імені теж однакові). Логери цього клієнта вимкнені (`RemoveAllLoggers`), тести беруть ім'я з константи — нічого більше не змінюється.
 
+**K6. `AddValidatedOptions` ідемпотентний за типом опцій.** Не стиль, а зміна реєстрації DI (рішення власника); поведінка застосунку не змінюється. Зараз `AddAdapterPipeline` викликає його для `ResilienceOptions` тричі (ДТЕК, Telegram, стан), `ScheduleOptions` реєструють двічі: валідатор один (`TryAddEnumerable`), але `Configure` з прив'язкою секції додається на кожен виклик — для поточних скалярних властивостей нешкідливо, а властивість-колекція отримала б елементи кілька разів.
+
+- `Notifier/Configuration/OptionsServiceCollectionExtensions.cs`, `AddValidatedOptions<TOptions, TValidator>`: на початку
+
+  ```csharp
+  // every module that reads these options registers them; a second Configure would bind the section again
+  var isRegistered = services.Any(descriptor =>
+      descriptor.ServiceType == typeof(IValidateOptions<TOptions>) && descriptor.ImplementationType == typeof(TValidator));
+
+  if (isRegistered)
+      return services.AddOptions<TOptions>();
+  ```
+
+  далі — як зараз (`TryAddEnumerable`, `AddOptions<TOptions>().Configure(…)` з перехопленням `InvalidOperationException`, `ValidateOnStart()`). Сигнатура й коментар над методом не змінюються.
+- Новий `tests/OutageWatch.Tests/Configuration/OptionsServiceCollectionExtensionsTests.cs` (namespace `OutageWatch.Tests.Configuration`). Приватні типи у файлі: `SampleOptions` з `public List<string> Items { get; set; } = [];` і `SampleOptionsValidator : IValidateOptions<SampleOptions>` — `Fail("Sample:Items must not be empty")`, якщо `Items` порожній, інакше `Success`. Конфігурація — `new ConfigurationBuilder().AddInMemoryCollection(…)` із секцією з константи `private const string SectionName = "Sample";`; у кожному тесті `AddValidatedOptions<SampleOptions, SampleOptionsValidator>(config, SectionName)` викликається двічі на одній `ServiceCollection`. Тести:
+  - `AddValidatedOptions_CalledTwice_RegistersBindingAndValidatorOnce`: рівно один дескриптор `IConfigureOptions<SampleOptions>` і один `IValidateOptions<SampleOptions>` у колекції.
+  - `AddValidatedOptions_CalledTwice_BindsCollectionOnce`: `Sample:Items:0=a`, `Sample:Items:1=b` → `IOptions<SampleOptions>.Value.Items` з `BuildServiceProvider()` дорівнює `["a", "b"]`.
+  - `AddValidatedOptions_CalledTwiceWithEmptyItems_ThrowsOnValue`: без елементів → `Assert.Throws<OptionsValidationException>` на `Value`.
+
 ### Не входить
 
 - Інші групи «Дрібниць»: коментарі й docstrings (зокрема `#pragma CA1873` у `Program.cs`), слабкі й відсутні тести, збірка й CI — рішення власника; `DaySchedule.Hours` без копії — не стиль.
@@ -100,7 +119,8 @@ public static IServiceCollection AddInfrastructure(this IServiceCollection servi
 - `C3`. Екранування HTML у Telegram: `&` замінюється першим, тож `&lt;` не стає `&amp;lt;`; результат той самий.
 - `C4`. Текст «Що змінилося» й `RawPage` для сторінки без графіка — ті самі.
 - `C5`. Telegram-клієнт без логерів; запит GitHub `GET` без тіла; `HttpRequestException` від `Rejected` — без внутрішнього винятку, зі статусом.
-- `C6`. Кількість тестів не змінюється: жоден тест не додається й не видаляється.
+- `C6`. Жоден тест не видаляється; додаються лише три тести `K6`.
+- `C7`. Кожен тип опцій прив'язується до секції один раз; валідація й повідомлення про нерозібране значення — як досі, під час `NotifierHost.Build`.
 
 ## Навмисні дивацтва — не виправляти
 
@@ -116,12 +136,13 @@ public static IServiceCollection AddInfrastructure(this IServiceCollection servi
 | `C4` | `Infrastructure/Messengers/MessageText/MessageTextBuilderScheduleTests`, `Infrastructure/Dtek/Parsing/SnapshotParserTests`, `Infrastructure/Dtek/ScheduleSourceOfflineTests` (Docker) |
 | `C5` | `Infrastructure/Messengers/Telegram/TelegramNotifierTests`, `Infrastructure/State/GitHub/GitHubVariableStateStoreTests` |
 | `C6` | вивід `dotnet test` |
+| `C7` | `Configuration/OptionsServiceCollectionExtensionsTests`, `Hosting/NotifierHostTests`, `*OptionsTests` |
 
 ## Готово, коли
 
-- `K1`–`K5` виконано, по коміту на пункт.
-- `dotnet build OutageWatch.slnx -p:TreatWarningsAsErrors=true` без попереджень; `dotnet test --solution OutageWatch.slnx` зелений з тією самою кількістю тестів, що до етапу (виконавець записує обидва числа).
-- `git diff main --stat` зачіпає лише файли, названі в `K1`–`K5`, і цей spec.
+- `K1`–`K6` виконано, по коміту на пункт.
+- `dotnet build OutageWatch.slnx -p:TreatWarningsAsErrors=true` без попереджень; `dotnet test --solution OutageWatch.slnx` зелений; тестів на 3 більше, ніж до етапу (виконавець записує обидва числа).
+- `git diff main --stat` зачіпає лише файли, названі в `K1`–`K6`, і цей spec.
 - Якщо є Docker — офлайн-тести браузера проходять: `docker compose -f compose.test.yaml run --rm --build offline-test`; якщо Docker немає, виконавець пише, що їх пропущено.
 
 ## Вже зроблено
