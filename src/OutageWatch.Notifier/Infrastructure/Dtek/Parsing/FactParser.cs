@@ -31,6 +31,7 @@ internal static class FactParser
             || !root.TryGetProperty("data", out var data)
             || data.ValueKind != JsonValueKind.Object
             || !root.TryGetProperty("today", out var todayKey)
+            || todayKey.ValueKind != JsonValueKind.Number
             || !todayKey.TryGetInt64(out var todayUnix)
             || DateOf(todayUnix, zone) is not { } todayDate)
             return Fail(DtekFailure.FactUnreadable);

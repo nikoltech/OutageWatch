@@ -147,6 +147,9 @@ public class FactParserTests
     [InlineData("not json")]
     [InlineData("[]")]
     [InlineData("{}")]
+    [InlineData("""{"data":{},"today":"1930000000"}""")]
+    [InlineData("""{"data":{},"today":null}""")]
+    [InlineData("""{"data":{},"today":1930000000.5}""")]
     public void Parse_NotAFact_FailsWithFactUnreadable(string json)
     {
         var result = FactParser.Parse(json, [Queue], Zones.Kyiv);
