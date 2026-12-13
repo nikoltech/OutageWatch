@@ -7,6 +7,8 @@ public sealed class DtekOptions
 {
     public const string SectionName = "Dtek";
 
+    public const string ResiliencePath = $"{SectionName}:{nameof(Resilience)}";
+
     /// <summary>HousePrefix starts <see cref="House"/>: a short secret alone would let log masking hide it in any public text.</summary>
     public const string HousePrefix = "house:";
 
@@ -25,9 +27,11 @@ public sealed class DtekOptions
     public TimeSpan PageTimeout { get; set; }
 
     public TimeSpan FactTimeout { get; set; }
+
+    public ResilienceOptions Resilience { get; set; } = new();
 }
 
-internal sealed class DtekOptionsValidator(IOptions<ResilienceOptions> resilience) : IValidateOptions<DtekOptions>
+internal sealed class DtekOptionsValidator : IValidateOptions<DtekOptions>
 {
     public ValidateOptionsResult Validate(string? name, DtekOptions options)
     {
@@ -42,11 +46,15 @@ internal sealed class DtekOptionsValidator(IOptions<ResilienceOptions> resilienc
         if (!HasHouseKey(options.House))
             failures.Add($"{DtekOptions.SectionName}:{nameof(DtekOptions.House)} must be {DtekOptions.HousePrefix} followed by the house key");
 
-        if (!IsWithinAttempt(options.PageTimeout))
+        var attemptTimeout = options.Resilience.AttemptTimeout;
+
+        if (!IsWithinAttempt(options.PageTimeout, attemptTimeout))
             failures.Add(TimeoutInvalid(nameof(DtekOptions.PageTimeout)));
 
-        if (!IsWithinAttempt(options.FactTimeout))
+        if (!IsWithinAttempt(options.FactTimeout, attemptTimeout))
             failures.Add(TimeoutInvalid(nameof(DtekOptions.FactTimeout)));
+
+        failures.AddRange(ResilienceValidation.Failures(options.Resilience, DtekOptions.ResiliencePath));
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }
@@ -56,10 +64,10 @@ internal sealed class DtekOptionsValidator(IOptions<ResilienceOptions> resilienc
         && house.StartsWith(DtekOptions.HousePrefix, StringComparison.Ordinal)
         && !string.IsNullOrWhiteSpace(house[DtekOptions.HousePrefix.Length..]);
 
-    private bool IsWithinAttempt(TimeSpan timeout) => timeout > TimeSpan.Zero && timeout < resilience.Value.AttemptTimeout;
+    private static bool IsWithinAttempt(TimeSpan timeout, TimeSpan attemptTimeout) => timeout > TimeSpan.Zero && timeout < attemptTimeout;
 
     private static string TimeoutInvalid(string setting) =>
-        $"{DtekOptions.SectionName}:{setting} must be positive and shorter than {ResilienceOptions.SectionName}:{nameof(ResilienceOptions.AttemptTimeout)}";
+        $"{DtekOptions.SectionName}:{setting} must be positive and shorter than {DtekOptions.ResiliencePath}:{nameof(ResilienceOptions.AttemptTimeout)}";
 
     private static string Required(string setting) => $"{DtekOptions.SectionName}:{setting} is required";
 }

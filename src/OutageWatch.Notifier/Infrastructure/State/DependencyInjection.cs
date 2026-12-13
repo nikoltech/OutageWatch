@@ -34,7 +34,10 @@ public static class DependencyInjection
                 client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
             });
 
-        services.AddAdapterPipeline(config, GitHubVariableStateStore.PipelineName, (ex, _) => GitHubVariableStateStore.IsRetryable(ex));
+        services.AddAdapterPipeline<GitHubStateOptions>(
+            GitHubVariableStateStore.PipelineName,
+            options => options.Resilience,
+            (ex, _) => GitHubVariableStateStore.IsRetryable(ex));
         services.AddSingleton<StateCodec>();
         services.AddSingleton<IStateStore, GitHubVariableStateStore>();
         return services;

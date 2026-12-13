@@ -1,10 +1,10 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OutageWatch.Core.Application;
+using OutageWatch.Core.Domain;
 using OutageWatch.Notifier.Infrastructure.Messengers.MessageText;
 using OutageWatch.Notifier.Infrastructure.Messengers.WhatsApp;
 using OutageWatch.Notifier.Infrastructure.Resilience;
-using OutageWatch.Notifier.Infrastructure.Schedule;
 using Polly.CircuitBreaker;
 using Polly.RateLimiting;
 using Polly.Registry;
@@ -20,12 +20,11 @@ namespace OutageWatch.Notifier.Infrastructure.Messengers.Telegram;
 internal sealed class TelegramNotifier(
     IHttpClientFactory httpClients,
     IOptions<TelegramOptions> telegram,
-    IOptions<ScheduleOptions> schedule,
     ResiliencePipelineProvider<string> pipelines,
     ILogger<TelegramNotifier> logger) : INotifier
 {
     public const string PipelineName = "telegram-send";
-    public const string HttpClientName = "telegram";
+    public const string HttpClientName = "telegram-send";
 
     private const string WhatsAppButtonText = "В WhatsApp";
     private const string WhatsAppShareUrl = "https://wa.me/?text=";
@@ -36,7 +35,7 @@ internal sealed class TelegramNotifier(
     private readonly TelegramBotClient _bot = new(
         new TelegramBotClientOptions(telegram.Value.BotToken!) { RetryThreshold = 0 },
         httpClients.CreateClient(HttpClientName));
-    private readonly TimeZoneInfo _zone = TimeZoneInfo.FindSystemTimeZoneById(schedule.Value.TimeZone!);
+    private readonly TimeZoneInfo _zone = TimeZoneInfo.FindSystemTimeZoneById(ScheduleTime.ZoneId);
 
     public async Task<bool> SendAsync(Notification notification, CancellationToken ct)
     {

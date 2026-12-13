@@ -30,7 +30,7 @@ public class GitHubVariableStateStoreLiveTests
             $"--State:GitHub:Repository={settings[RepositoryKey]}",
             $"--State:GitHub:PAT={settings[PatKey]}",
             $"--State:GitHub:Variable={LiveVariable}",
-            "--Resilience:Attempts=1",
+            "--State:GitHub:Resilience:Attempts=1",
         ]);
         var store = host.Services.GetRequiredService<IStateStore>();
         var ct = TestContext.Current.CancellationToken;

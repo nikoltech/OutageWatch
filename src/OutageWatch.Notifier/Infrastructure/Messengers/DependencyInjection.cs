@@ -13,7 +13,7 @@ public static class DependencyInjection
         services.AddValidatedOptions<TelegramOptions, TelegramOptionsValidator>(config, TelegramOptions.SectionName);
 
         if (config.IsEnabled(TelegramOptions.SectionName))
-            return services.AddTelegramNotifier(config);
+            return services.AddTelegramNotifier();
 
         services.AddSingleton<INotifier, LogNotifier>();
         return services;

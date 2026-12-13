@@ -6,6 +6,8 @@ paths:
 # C# code
 
 - Contracts: depend on a declaration and its docs, not on the implementation; reading it to understand is fine, but no unconditional casts to undeclared types or reflection into non-public members. If that is not enough: a check with a fallback, a redesign or a question, and the findings go into the spec; never silence the compiler.
+- Code is correct for every valid input and call order, not only for today's data and callers; "harmless here" is not a reason to keep a flaw.
+- A deviation from these rules exists only with a recorded reason: an ADR, a `Q…` item in the spec, or a comment at the spot.
 - Namespaces match folders; file-scoped `namespace`.
 - Folders: a folder keeps only its own level; a nested service or concern gets its own subfolder; what one module alone uses lives in that module's folder. Names inside do not repeat the folder's name unless the short one is ambiguous where it is used.
 

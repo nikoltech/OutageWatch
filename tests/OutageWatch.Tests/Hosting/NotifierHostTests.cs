@@ -2,19 +2,24 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using OutageWatch.Core.Application;
+using OutageWatch.Core.Domain;
 using OutageWatch.Notifier.Hosting;
 using OutageWatch.Notifier.Infrastructure;
 using OutageWatch.Notifier.Infrastructure.Dtek;
 using OutageWatch.Notifier.Infrastructure.Resilience;
-using OutageWatch.Notifier.Infrastructure.Schedule;
 using OutageWatch.Notifier.Infrastructure.Messengers.Telegram;
+using OutageWatch.Notifier.Infrastructure.State.GitHub;
 using OutageWatch.Notifier.Runner;
+using OutageWatch.Tests.TestSupport;
 
 namespace OutageWatch.Tests.Hosting;
 
 public class NotifierHostTests
 {
     private const string ChatIdValue = "chat-value";
+    private const string BotTokenValue = "token-value";
+    private const string PatValue = "pat-value";
+    private const string RepositoryValue = "made-up-owner/made-up-repo";
     private const string UnparsableTimeout = "bad-value";
     private const string UnparsableFlag = "bad-flag";
     private const string ZeroTimeoutArg = "--Run:Timeout=00:00:00";
@@ -139,37 +144,33 @@ public class NotifierHostTests
     {
         using var host = BuildWithDtek([]);
 
-        var options = host.Services.GetRequiredService<IOptions<ResilienceOptions>>().Value;
-
-        Assert.Equal(3, options.Attempts);
-        Assert.Equal(TimeSpan.FromSeconds(30), options.AttemptTimeout);
-        Assert.Equal(3, options.BreakerFailures);
-        Assert.Equal(10, options.MaxRequestsPerRun);
-
         var dtek = host.Services.GetRequiredService<IOptions<DtekOptions>>().Value;
+        Assert.Equal(3, dtek.Resilience.Attempts);
+        Assert.Equal(TimeSpan.FromSeconds(30), dtek.Resilience.AttemptTimeout);
+        Assert.Equal(3, dtek.Resilience.BreakerFailures);
+        Assert.Equal(10, dtek.Resilience.MaxRequestsPerRun);
         Assert.Equal("https://www.dtek-oem.com.ua/ua/shutdowns", dtek.Url);
         Assert.Equal(TimeSpan.FromSeconds(15), dtek.PageTimeout);
         Assert.Equal(TimeSpan.FromSeconds(8), dtek.FactTimeout);
     }
 
     [Fact]
-    public void Build_NothingConfigured_ReadsKyivScheduleZone()
-    {
-        using var host = BuildWithDtek([]);
-
-        var options = host.Services.GetRequiredService<IOptions<ScheduleOptions>>().Value;
-
-        Assert.Equal("Europe/Kyiv", options.TimeZone);
-    }
+    public void ZoneId_KyivScheduleZone_ExistsInTheSystem() =>
+        Assert.NotNull(TimeZoneInfo.FindSystemTimeZoneById(ScheduleTime.ZoneId));
 
     [Theory]
-    [InlineData("Nowhere/Made_Up")]
-    [InlineData("")]
-    public void Build_ScheduleZoneInvalid_ReportsSetting(string zone)
+    [InlineData("--Telegram:Resilience:Attempts=1", "Telegram")]
+    [InlineData("--State:GitHub:Resilience:Attempts=1", "State:GitHub")]
+    public void Build_ModuleResilienceOverridden_ChangesOnlyThatModule(string arg, string module)
     {
-        var ex = Assert.Throws<OptionsValidationException>(() => BuildWithDtek([$"--Schedule:TimeZone={zone}"]));
+        using var host = BuildWithDtek([.. EnabledModulesArgs(), arg]);
 
-        Assert.Contains("Schedule:TimeZone", Assert.Single(ex.Failures));
+        var overridden = module == "Telegram"
+            ? host.Services.GetRequiredService<IOptions<TelegramOptions>>().Value.Resilience
+            : host.Services.GetRequiredService<IOptions<GitHubStateOptions>>().Value.Resilience;
+
+        Assert.Equal(1, overridden.Attempts);
+        Assert.Equal(3, host.Services.GetRequiredService<IOptions<DtekOptions>>().Value.Resilience.Attempts);
     }
 
     [Fact]
@@ -236,7 +237,7 @@ public class NotifierHostTests
     public void Build_DtekTimeoutNotShorterThanAttempt_ReportsSetting()
     {
         var ex = Assert.Throws<OptionsValidationException>(
-            () => BuildWithDtek(["--Resilience:AttemptTimeout=00:00:10", "--Dtek:PageTimeout=00:00:10"]));
+            () => BuildWithDtek(["--Dtek:Resilience:AttemptTimeout=00:00:10", "--Dtek:PageTimeout=00:00:10"]));
 
         Assert.Contains("Dtek:PageTimeout", Assert.Single(ex.Failures));
     }
@@ -245,12 +246,41 @@ public class NotifierHostTests
     public void Build_ResilienceSettingsInvalid_ReportsEverySetting()
     {
         var ex = Assert.Throws<OptionsValidationException>(() => BuildWithDtek(
-            ["--Resilience:Attempts=0", "--Resilience:BreakerFailures=1", "--Resilience:MaxRequestsPerRun=0"]));
+            ["--Dtek:Resilience:Attempts=0", "--Dtek:Resilience:BreakerFailures=1", "--Dtek:Resilience:MaxRequestsPerRun=0"]));
 
-        Assert.Contains(ex.Failures, f => f.Contains("Resilience:Attempts"));
-        Assert.Contains(ex.Failures, f => f.Contains("Resilience:BreakerFailures"));
-        Assert.Contains(ex.Failures, f => f.Contains("Resilience:MaxRequestsPerRun"));
+        Assert.Contains(ex.Failures, f => f.Contains("Dtek:Resilience:Attempts"));
+        Assert.Contains(ex.Failures, f => f.Contains("Dtek:Resilience:BreakerFailures"));
+        Assert.Contains(ex.Failures, f => f.Contains("Dtek:Resilience:MaxRequestsPerRun"));
     }
+
+    [Theory]
+    [InlineData("--Telegram:Resilience:Attempts=0", "Telegram:Resilience:Attempts")]
+    [InlineData("--State:GitHub:Resilience:Attempts=0", "State:GitHub:Resilience:Attempts")]
+    public void Build_ModuleResilienceInvalid_ReportsFullPath(string arg, string setting)
+    {
+        var ex = Assert.Throws<OptionsValidationException>(() => BuildWithDtek([.. EnabledModulesArgs(), arg]));
+
+        Assert.Contains(setting, Assert.Single(ex.Failures));
+    }
+
+    [Fact]
+    public void Build_TelegramDisabledWithInvalidResilience_Builds()
+    {
+        using var host = BuildWithDtek(["--Telegram:Enabled=false", "--Telegram:Resilience:Attempts=0"]);
+
+        Assert.NotNull(host);
+    }
+
+    private static string[] EnabledModulesArgs() =>
+    [
+        "--Telegram:Enabled=true",
+        $"--Telegram:BotToken={BotTokenValue}",
+        $"--Telegram:ChatId={ChatIdValue}",
+        "--State:Enabled=true",
+        $"--State:Key={StateCodecs.Key}",
+        $"--State:GitHub:PAT={PatValue}",
+        $"--State:GitHub:Repository={RepositoryValue}",
+    ];
 
     private static IHost BuildWithDtek(string[] args) => NotifierHost.Build(
         [$"--Dtek:AddressForm={DtekAddressFormValue}", $"--Dtek:House={DtekHouseValue}", .. args]);

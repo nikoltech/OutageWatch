@@ -11,16 +11,16 @@ internal sealed class HealthPolicy(IOptions<HealthOptions> options)
     public HealthDecision Decide(DateTimeOffset? failingSince, bool alerted, SourceResult result, DateTimeOffset now)
     {
         if (result is SourceResult.Ok)
-            return new(null, false, alerted ? new Notification.SourceRecovered(failingSince!.Value, now) : null);
+            return new(FailingSince: null, Alerted: false, alerted ? new Notification.SourceRecovered(failingSince!.Value, now) : null);
 
         if (alerted)
-            return new(failingSince, true, null);
+            return new(failingSince, Alerted: true, Notification: null);
 
         var since = failingSince ?? now;
 
         return ShouldAlert(result, since, now)
-            ? new(since, true, new Notification.SourceUnavailable(result, since, now))
-            : new(since, false, null);
+            ? new(since, Alerted: true, new Notification.SourceUnavailable(result, since, now))
+            : new(since, Alerted: false, Notification: null);
     }
 
     // a permanent failure will not clear by itself, so it is announced at once

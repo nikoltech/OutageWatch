@@ -29,7 +29,7 @@ internal sealed class GitHubVariableStateStore(
 
     public async Task<CheckState?> LoadAsync(CancellationToken ct)
     {
-        var reply = await SendAsync(HttpMethod.Get, $"{_variablesPath}/{_variable}", null, ct);
+        var reply = await SendAsync(HttpMethod.Get, $"{_variablesPath}/{_variable}", body: null, ct);
 
         switch (reply.Status)
         {
@@ -75,7 +75,7 @@ internal sealed class GitHubVariableStateStore(
     };
 
     private static HttpRequestException Rejected(HttpStatusCode status) =>
-        new($"GitHub answered the state request with status {(int)status}.", null, status);
+        new($"GitHub answered the state request with status {(int)status}.", inner: null, status);
 
     private CheckState? Decode(string body)
     {

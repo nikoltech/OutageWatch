@@ -13,7 +13,7 @@ public sealed record Snapshot(IReadOnlyList<QueueSchedule> Queues, AddressOutage
         if (queues.Count == 0)
             throw new ArgumentException("A snapshot must have at least one queue.", nameof(queues));
 
-        if (queues.Select(queue => queue.Queue).Distinct().Count() != queues.Count)
+        if (queues.DistinctBy(queue => queue.Queue).Count() != queues.Count)
             throw new ArgumentException("A snapshot must not repeat a queue.", nameof(queues));
 
         var first = queues[0];

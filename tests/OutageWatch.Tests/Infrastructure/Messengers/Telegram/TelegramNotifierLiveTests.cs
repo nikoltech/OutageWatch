@@ -25,7 +25,7 @@ public class TelegramNotifierLiveTests
             "--Telegram:Enabled=true",
             $"--Telegram:BotToken={settings[BotTokenKey]}",
             $"--Telegram:ChatId={settings[ChatIdKey]}",
-            "--Resilience:Attempts=1",
+            "--Telegram:Resilience:Attempts=1",
         ]);
         var notifier = host.Services.GetRequiredService<INotifier>();
 
