@@ -52,8 +52,9 @@ internal sealed class ScheduleSource(
         return ToResult(SnapshotParser.Parse(raw, options.Value.HouseKey, TimeZoneInfo.FindSystemTimeZoneById(schedule.Value.TimeZone!)));
     }
 
+    // Playwright .NET reports its own timeouts as System.TimeoutException, not as PlaywrightException
     public static bool IsTransient(Exception ex) =>
-        ex is PlaywrightException or TimeoutRejectedException or HttpRequestException;
+        ex is PlaywrightException or TimeoutException or TimeoutRejectedException or HttpRequestException;
 
     private async ValueTask<RawPage> ReadPageAsync(CancellationToken ct)
     {
