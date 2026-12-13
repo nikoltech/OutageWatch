@@ -3,7 +3,6 @@ using OutageWatch.Core.Domain;
 namespace OutageWatch.Core.Application;
 
 /// <summary>Notification is what a run tells the owner, as data without markup; channels render it.</summary>
-/// <param name="CheckedAt">The moment of the check that produced the notification.</param>
 public abstract record Notification(DateTimeOffset CheckedAt)
 {
     public sealed record CurrentSchedule(Snapshot Snapshot, DateTimeOffset CheckedAt) : Notification(CheckedAt);

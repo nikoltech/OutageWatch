@@ -13,7 +13,6 @@ public sealed class GitHubStateOptions
     /// <summary>PAT is a fine-grained token of that repository with "Variables: Read and write".</summary>
     public string? PAT { get; set; }
 
-    /// <summary>Variable is the name of the repository variable.</summary>
     public string? Variable { get; set; }
 }
 
