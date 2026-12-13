@@ -131,4 +131,7 @@
 
 ## Вже зроблено
 
-- Нічого.
+- `S1`–`S7` виконано, по коміту на пункт, у порядку spec.
+- Збірка з `TreatWarningsAsErrors` без попереджень; тести: 435, 427 пройдено, 8 пропущено (`Explicit`), на 2 менше за базу (видалено лише два заплановані тести).
+- Офлайн-тести браузера в Docker (`compose.test.yaml`): 5 з 5 пройдено.
+- `grep` у `src/` і `tests/` на `AddResilienceOptions`, `ConfigurePipeline`, `KeyNotFoundException`, `AddScheduleOptions` порожній.
