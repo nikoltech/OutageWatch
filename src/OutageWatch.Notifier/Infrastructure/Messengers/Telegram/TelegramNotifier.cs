@@ -25,7 +25,7 @@ internal sealed class TelegramNotifier(
     ILogger<TelegramNotifier> logger) : INotifier
 {
     public const string PipelineName = "telegram-send";
-    public const string HttpClientName = "telegram";
+    public const string HttpClientName = "telegram-send";
 
     private const string WhatsAppButtonText = "В WhatsApp";
     private const string WhatsAppShareUrl = "https://wa.me/?text=";
