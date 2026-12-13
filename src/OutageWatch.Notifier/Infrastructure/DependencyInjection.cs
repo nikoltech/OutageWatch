@@ -8,9 +8,9 @@ namespace OutageWatch.Notifier.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services,
-        IConfiguration config) => services
-        .AddDtek(config)
-        .AddMessengers(config)
-        .AddState(config);
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config) =>
+        services
+            .AddDtek(config)
+            .AddMessengers(config)
+            .AddState(config);
 }

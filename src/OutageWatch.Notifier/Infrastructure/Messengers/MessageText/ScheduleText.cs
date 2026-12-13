@@ -22,7 +22,11 @@ internal static class ScheduleText
         TimeZoneInfo zone) =>
         Build(snapshot, changes, Moment.Of(checkedAt, zone), withChangeList: true);
 
-    private static StyledText Build(Snapshot snapshot, IReadOnlyList<ScheduleChange> changes, Moment moment, bool withChangeList)
+    private static StyledText Build(
+        Snapshot snapshot,
+        IReadOnlyList<ScheduleChange> changes,
+        Moment moment,
+        bool withChangeList)
     {
         var shown = snapshot.Queues.Take(ShownQueues).ToArray();
         var summary = withChangeList ? ChangeSummary.Lines(shown, changes, moment) : [];
@@ -140,7 +144,11 @@ internal static class ScheduleText
             yield return IntervalLine(interval, day.Date, changes, moment);
     }
 
-    private static TextLine IntervalLine(Interval interval, DateOnly date, IReadOnlyList<ScheduleChange> changes, Moment moment)
+    private static TextLine IntervalLine(
+        Interval interval,
+        DateOnly date,
+        IReadOnlyList<ScheduleChange> changes,
+        Moment moment)
     {
         var role = RoleOf(interval, date, moment);
         var text = $"{ChangeSummary.Span(interval)}{Separator}{TextFormat.Duration(interval.Duration)}";

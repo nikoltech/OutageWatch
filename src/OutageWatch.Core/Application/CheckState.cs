@@ -8,7 +8,11 @@ namespace OutageWatch.Core.Application;
 /// <param name="Alerted">Whether the streak has been announced.</param>
 /// <param name="BlockedAt">When the source last answered Blocked; null after any other result.</param>
 /// <exception cref="ArgumentException"><paramref name="Alerted"/> or <paramref name="BlockedAt"/> is set without <paramref name="FailingSince"/>.</exception>
-public sealed record CheckState(Snapshot? LastSnapshot, DateTimeOffset? FailingSince, bool Alerted, DateTimeOffset? BlockedAt = null)
+public sealed record CheckState(
+    Snapshot? LastSnapshot,
+    DateTimeOffset? FailingSince,
+    bool Alerted,
+    DateTimeOffset? BlockedAt = null)
 {
     public bool Alerted { get; } = !Alerted || FailingSince is not null
         ? Alerted

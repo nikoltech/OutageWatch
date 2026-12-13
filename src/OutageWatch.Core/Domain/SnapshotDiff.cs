@@ -62,7 +62,11 @@ public static class SnapshotDiff
         _ => [],
     };
 
-    private static IEnumerable<ScheduleChange> OutageChanges(QueueId queue, DateOnly date, DaySchedule previous, DaySchedule current)
+    private static IEnumerable<ScheduleChange> OutageChanges(
+        QueueId queue,
+        DateOnly date,
+        DaySchedule previous,
+        DaySchedule current)
     {
         var previousOff = OffIntervals(previous);
         var currentOff = OffIntervals(current);
