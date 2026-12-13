@@ -7,13 +7,12 @@ Schedule models and the rules that decide what counts as a change. Pure code: no
 - `QueueId`, `HourSlot` (`yes` / `no` / `first` / `second`, as in the stage 0 fixture; `yes` → on, `no` → off), `DaySchedule`, `AddressOutage` (type, reason, start, end).
 - `QueueSchedule` — one sub-queue's schedule for today and tomorrow. Tomorrow may be absent (not published yet) — model it explicitly, not as an empty day.
 - `Snapshot` — state at check time: the house's sub-queues (one or more, no upper limit, in DTEK's order), the address outage (absent if none), DTEK update time.
+- `ScheduleTime.ZoneId` — the time zone of the schedule and of "now"; adapters convert, Domain does not.
 
 ## Intervals
 
 - Hourly slots merge into intervals of the same state; `first` / `second` split an hour at :30.
 - Each interval has a duration (e.g. 2 h 30 min).
-
-- `ScheduleTime.ZoneId` — the time zone of the schedule and of "now"; adapters convert, Domain does not.
 
 ## Diff
 

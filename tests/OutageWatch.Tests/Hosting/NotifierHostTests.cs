@@ -163,17 +163,7 @@ public class NotifierHostTests
     [InlineData("--State:GitHub:Resilience:Attempts=1", "State:GitHub")]
     public void Build_ModuleResilienceOverridden_ChangesOnlyThatModule(string arg, string module)
     {
-        using var host = BuildWithDtek(
-        [
-            "--Telegram:Enabled=true",
-            $"--Telegram:BotToken={BotTokenValue}",
-            $"--Telegram:ChatId={ChatIdValue}",
-            "--State:Enabled=true",
-            $"--State:Key={StateCodecs.Key}",
-            $"--State:GitHub:PAT={PatValue}",
-            $"--State:GitHub:Repository={RepositoryValue}",
-            arg,
-        ]);
+        using var host = BuildWithDtek([.. EnabledModulesArgs(), arg]);
 
         var overridden = module == "Telegram"
             ? host.Services.GetRequiredService<IOptions<TelegramOptions>>().Value.Resilience
@@ -262,6 +252,35 @@ public class NotifierHostTests
         Assert.Contains(ex.Failures, f => f.Contains("Dtek:Resilience:BreakerFailures"));
         Assert.Contains(ex.Failures, f => f.Contains("Dtek:Resilience:MaxRequestsPerRun"));
     }
+
+    [Theory]
+    [InlineData("--Telegram:Resilience:Attempts=0", "Telegram:Resilience:Attempts")]
+    [InlineData("--State:GitHub:Resilience:Attempts=0", "State:GitHub:Resilience:Attempts")]
+    public void Build_ModuleResilienceInvalid_ReportsFullPath(string arg, string setting)
+    {
+        var ex = Assert.Throws<OptionsValidationException>(() => BuildWithDtek([.. EnabledModulesArgs(), arg]));
+
+        Assert.Contains(setting, Assert.Single(ex.Failures));
+    }
+
+    [Fact]
+    public void Build_TelegramDisabledWithInvalidResilience_Builds()
+    {
+        using var host = BuildWithDtek(["--Telegram:Enabled=false", "--Telegram:Resilience:Attempts=0"]);
+
+        Assert.NotNull(host);
+    }
+
+    private static string[] EnabledModulesArgs() =>
+    [
+        "--Telegram:Enabled=true",
+        $"--Telegram:BotToken={BotTokenValue}",
+        $"--Telegram:ChatId={ChatIdValue}",
+        "--State:Enabled=true",
+        $"--State:Key={StateCodecs.Key}",
+        $"--State:GitHub:PAT={PatValue}",
+        $"--State:GitHub:Repository={RepositoryValue}",
+    ];
 
     private static IHost BuildWithDtek(string[] args) => NotifierHost.Build(
         [$"--Dtek:AddressForm={DtekAddressFormValue}", $"--Dtek:House={DtekHouseValue}", .. args]);
