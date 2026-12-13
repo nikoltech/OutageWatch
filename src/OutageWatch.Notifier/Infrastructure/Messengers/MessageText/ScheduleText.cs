@@ -33,7 +33,15 @@ internal static class ScheduleText
             if (main.Count > 0)
                 main.Add(TextLine.Blank);
 
-            main.AddRange(QueueLines(queue, snapshot.AddressOutage, changes, moment));
+            main.AddRange(QueueLines(queue, changes, moment));
+        }
+
+        var address = AddressLines(snapshot.AddressOutage);
+
+        if (address.Count > 0)
+        {
+            main.Add(TextLine.Blank);
+            main.AddRange(address);
         }
 
         List<TextBlock> blocks = [];
@@ -76,7 +84,6 @@ internal static class ScheduleText
 
     private static IEnumerable<TextLine> QueueLines(
         QueueSchedule queue,
-        AddressOutage? outage,
         IReadOnlyList<ScheduleChange> changes,
         Moment moment)
     {
@@ -85,16 +92,6 @@ internal static class ScheduleText
         var heading = StateNow(queue, moment) is { } state ? $"{name}{Separator}{Marker(state.Power)} {Sentence(state).ToLowerInvariant()}" : name;
 
         yield return TextLine.Of(heading, SpanRole.Heading);
-
-        var address = AddressLines(outage);
-
-        if (address.Count > 0)
-        {
-            yield return TextLine.Blank;
-
-            foreach (var line in address)
-                yield return line;
-        }
 
         yield return TextLine.Blank;
 
