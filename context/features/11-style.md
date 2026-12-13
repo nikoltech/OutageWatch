@@ -148,3 +148,6 @@ public static IServiceCollection AddInfrastructure(this IServiceCollection servi
 ## Вже зроблено
 
 - Spec написано.
+- `K1`–`K6` виконано, по коміту на пункт; збірка з `TreatWarningsAsErrors` без попереджень.
+- Тестів: було 435, стало 438 (3 нові з `K6`; 8 з них і раніше пропущені — Docker-тести браузера).
+- Офлайн-тести браузера в Docker не запускались (пропущено).
