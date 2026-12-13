@@ -21,7 +21,7 @@ paths:
 - Section markers: only in long functions with genuinely distinct phases. Name the phase
   ("fast path: cached"), not the category ("Helpers"). No ====, no boxes, no ALL CAPS — a blank
   line and one lowercase line is enough. If every block needs one, split the function instead.
-- Docstrings: public API only. One sentence starting with the name. Contract, not implementation.
+- Docstrings: only where the name and signature don't state the contract — public or internal. One sentence starting with the name. Contract, not implementation.
   No params that restate name and type.
 - Match the comment density of the file you are editing. Default is no comment, but never leave
   non-trivial logic bare: one short line per key step.
