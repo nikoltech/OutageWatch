@@ -59,5 +59,5 @@
 - Код: `ScheduleText` — відключення за адресою один раз після останньої підчерги; `MessageTextBuilderScheduleTests` і `message-format.md` оновлено (`05928d2`).
 - Spike `00-feasibility` і `spike-00-feasibility.yml` видалено (`6a2f63d`).
 - `roadmap.md` зведено до «Стан» і «Можливі доробки»; `AGENTS.md`, `workflow.md`, `image.md`, `hosting.md` узгоджено (`8b2276a`).
-- `dotnet build` без попереджень, `dotnet test`: 416 пройшли, 0 збоїв, 8 пропущено (live).
+- `dotnet build` без попереджень, `dotnet test`: 417 пройшли, 0 збоїв, 8 пропущено (live).
 - Live-тест `Telegram=live`: на скріншоті відключення за адресою один раз, після всіх підчерг, перед «Що змінилося».
