@@ -38,6 +38,18 @@ internal static class ChangeSummary
         return lines;
     }
 
+    public static string Span(Interval interval) => $"{TextFormat.Time(interval.Start)} – {TextFormat.Time(interval.End)}";
+
+    public static QueueId? QueueOf(ScheduleChange change) => change switch
+    {
+        DayPublished published => published.Queue,
+        DayWithdrawn withdrawn => withdrawn.Queue,
+        OutageAdded added => added.Queue,
+        OutageRemoved removed => removed.Queue,
+        OutageChanged changed => changed.Queue,
+        _ => null,
+    };
+
     private static string? Describe(ScheduleChange change, QueueSchedule? queue, Moment moment) => change switch
     {
         OutageChanged changed => $"{moment.DayWord(changed.Date)}: {ChangedOutage(changed)}",
@@ -75,18 +87,6 @@ internal static class ChangeSummary
         (_, null) => "скінчилося",
         (null, _) => "нове",
         _ => "змінилося",
-    };
-
-    public static string Span(Interval interval) => $"{TextFormat.Time(interval.Start)} – {TextFormat.Time(interval.End)}";
-
-    public static QueueId? QueueOf(ScheduleChange change) => change switch
-    {
-        DayPublished published => published.Queue,
-        DayWithdrawn withdrawn => withdrawn.Queue,
-        OutageAdded added => added.Queue,
-        OutageRemoved removed => removed.Queue,
-        OutageChanged changed => changed.Queue,
-        _ => null,
     };
 
     private static string LowerFirst(string text) => char.ToLower(text[0], System.Globalization.CultureInfo.InvariantCulture) + text[1..];
