@@ -12,7 +12,6 @@ Schedule models and the rules that decide what counts as a change. Pure code: no
 
 - Hourly slots merge into intervals of the same state; `first` / `second` split an hour at :30.
 - Each interval has a duration (e.g. 2 h 30 min).
-- Current state relative to "now": what is happening and until when ("no power until 18:00", "power until end of day").
 
 ## Diff
 

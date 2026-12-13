@@ -19,7 +19,7 @@ public class NotifierHostTests
     private const string UnparsableFlag = "bad-flag";
     private const string ZeroTimeoutArg = "--Run:Timeout=00:00:00";
     private const string DtekAddressFormValue = "city=made-up&street=made-up";
-    private const string DtekHouseValue = "22/a";
+    private const string DtekHouseValue = "house:22/a";
     private static readonly TimeSpan DefaultRunTimeout = TimeSpan.FromMinutes(5);
 
     [Fact]

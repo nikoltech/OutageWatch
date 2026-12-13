@@ -316,7 +316,7 @@ public class GitHubVariableStateStoreTests
         var builder = NotifierHost.CreateBuilder(
         [
             "--Dtek:AddressForm=made-up",
-            "--Dtek:House=1",
+            "--Dtek:House=house:1",
             "--Dtek:PageTimeout=00:00:01",
             "--Dtek:FactTimeout=00:00:01",
             "--State:Enabled=true",

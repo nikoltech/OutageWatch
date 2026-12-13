@@ -21,7 +21,7 @@ public class TelegramNotifierLiveTests
         using var host = NotifierHost.Build(
         [
             "--Dtek:AddressForm=made-up",
-            "--Dtek:House=1",
+            "--Dtek:House=house:1",
             "--Telegram:Enabled=true",
             $"--Telegram:BotToken={settings[BotTokenKey]}",
             $"--Telegram:ChatId={settings[ChatIdKey]}",
