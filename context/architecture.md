@@ -17,6 +17,8 @@ OutageWatch.slnx
 │     └─ Infrastructure/
 │        ├─ Dtek/                 джерело даних (Playwright)
 │        ├─ Messengers/           сповіщення: тексти, розмітка й надсилання
+│        ├─ Resilience/           спільний помічник модулів, не адаптер
+│        ├─ Schedule/             спільний помічник модулів, не адаптер
 │        └─ State/                зашифрований стан
 ├─ tests/
 │  └─ OutageWatch.Tests           один тестовий проєкт
