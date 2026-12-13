@@ -24,7 +24,7 @@ public class GitHubVariableStateStoreLiveTests
         using var host = NotifierHost.Build(
         [
             "--Dtek:AddressForm=made-up",
-            "--Dtek:House=1",
+            "--Dtek:House=house:1",
             "--State:Enabled=true",
             $"--State:Key={key}",
             $"--State:GitHub:Repository={settings[RepositoryKey]}",

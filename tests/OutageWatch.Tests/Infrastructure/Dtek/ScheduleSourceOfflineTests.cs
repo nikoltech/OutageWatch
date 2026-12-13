@@ -83,7 +83,7 @@ public class ScheduleSourceOfflineTests
         var builder = NotifierHost.CreateBuilder(
         [
             $"--Dtek:AddressForm={AddressForm}",
-            $"--Dtek:House={house}",
+            $"--Dtek:House={DtekOptions.HousePrefix}{house}",
             "--Dtek:FactTimeout=00:00:00.5",
             "--Resilience:RetryDelay=00:00:00",
         ]);

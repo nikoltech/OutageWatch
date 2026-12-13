@@ -11,7 +11,7 @@ namespace OutageWatch.Tests.Infrastructure.State;
 
 public class DependencyInjectionTests
 {
-    private static readonly string[] DtekArgs = ["--Dtek:AddressForm=made-up", "--Dtek:House=1"];
+    private static readonly string[] DtekArgs = ["--Dtek:AddressForm=made-up", "--Dtek:House=house:1"];
 
     private static readonly string[] StateArgs =
     [

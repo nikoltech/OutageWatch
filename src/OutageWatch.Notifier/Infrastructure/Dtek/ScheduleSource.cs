@@ -49,7 +49,7 @@ internal sealed class ScheduleSource(
             return DtekFailure.ToResult(DtekFailure.BrowserFailed);
         }
 
-        return ToResult(SnapshotParser.Parse(raw, options.Value.House!, TimeZoneInfo.FindSystemTimeZoneById(schedule.Value.TimeZone!)));
+        return ToResult(SnapshotParser.Parse(raw, options.Value.HouseKey, TimeZoneInfo.FindSystemTimeZoneById(schedule.Value.TimeZone!)));
     }
 
     public static bool IsTransient(Exception ex) =>
