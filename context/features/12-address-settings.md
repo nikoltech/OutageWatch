@@ -66,3 +66,6 @@
 - Гілка `feature/12-address-settings`, цей spec (окремий коміт); перевірка spec — без блокерів.
 - Код, тести й конфіги зі «Входить» — одним комітом; `dotnet build` без попереджень, `dotnet test` зелений локально (445 тестів, 8 `Explicit` пропущено); `git grep AddressForm` поза `context/features/` порожній.
 - Живий тест `live-test` на справжньому сайті — зелений; повний запуск `notifier` з Telegram — код виходу 0, `CurrentSchedule sent`.
+- PR злито; у GitHub Secrets створено `Dtek__City`, `Dtek__Street`, `Dtek__AddressForm` видалено.
+- Перший ручний `check` — червоний: образ `image` ще не зібрався й запуск узяв старий (`Dtek:AddressForm is required`); повторний запуск — зелений, у лозі `***` лише в блоках `env:` (за логом власника).
+- Етап закрито: інших файлів `context/` чи ADR зміна не потребує.
