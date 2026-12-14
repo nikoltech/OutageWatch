@@ -14,6 +14,6 @@ dotnet test --solution OutageWatch.slnx
 |---|---|---|---|
 | Telegram | шле одне справжнє повідомлення в чат | `Telegram__BotToken`, `Telegram__ChatId` | `dotnet test --solution OutageWatch.slnx --explicit on --filter-trait "Telegram=live"` |
 | GitHub (стан) | створює, читає, оновлює й видаляє змінну `STATE_LIVE_TEST`; `STATE` не чіпає | `State__GitHub__PAT`, `State__GitHub__Repository` | `dotnet test --solution OutageWatch.slnx --explicit on --filter-trait "GitHub=live"` |
-| ДТЕК (браузер) | відкриває справжній сайт у Chromium | `Dtek__AddressForm`, `Dtek__House` (`house:<ключ будинку>`) | `docker compose -f compose.test.yaml run --rm --build live-test` |
+| ДТЕК (браузер) | відкриває справжній сайт у Chromium | `Dtek__City`, `Dtek__Street`, `Dtek__House` (`house:<ключ будинку>`) | `docker compose -f compose.test.yaml run --rm --build live-test` |
 
 Браузерні тести на записаній сторінці, без мережі: `docker compose -f compose.test.yaml run --rm --build offline-test`.

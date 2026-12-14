@@ -7,7 +7,8 @@ namespace OutageWatch.Tests.Infrastructure.Dtek;
 
 public class ScheduleSourceLiveTests
 {
-    private const string AddressFormKey = "Dtek__AddressForm";
+    private const string CityKey = "Dtek__City";
+    private const string StreetKey = "Dtek__Street";
     private const string HouseKey = "Dtek__House";
     private const string NoRetries = "--Dtek:Resilience:Attempts=1";
 
@@ -16,9 +17,14 @@ public class ScheduleSourceLiveTests
     [Trait("Browser", "live")]
     public async Task GetAsync_RealSite_ReturnsOk()
     {
-        var settings = DotEnv.Read(AddressFormKey, HouseKey);
+        var settings = DotEnv.Read(CityKey, StreetKey, HouseKey);
         using var host = NotifierHost.Build(
-            [$"--Dtek:AddressForm={settings[AddressFormKey]}", $"--Dtek:House={settings[HouseKey]}", NoRetries]);
+            [
+                $"--Dtek:City={settings[CityKey]}",
+                $"--Dtek:Street={settings[StreetKey]}",
+                $"--Dtek:House={settings[HouseKey]}",
+                NoRetries,
+            ]);
         await using var scope = host.Services.CreateAsyncScope();
         var source = scope.ServiceProvider.GetRequiredService<IScheduleSource>();
 

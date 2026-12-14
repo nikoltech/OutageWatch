@@ -12,7 +12,8 @@ services:
       - path: .env
         required: false
     environment:
-      - Dtek__AddressForm
+      - Dtek__City
+      - Dtek__Street
       - Dtek__House
 
   offline-test:

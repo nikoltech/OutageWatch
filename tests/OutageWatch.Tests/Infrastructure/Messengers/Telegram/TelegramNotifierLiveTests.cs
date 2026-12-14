@@ -20,7 +20,8 @@ public class TelegramNotifierLiveTests
         var settings = DotEnv.Read(BotTokenKey, ChatIdKey);
         using var host = NotifierHost.Build(
         [
-            "--Dtek:AddressForm=made-up",
+            "--Dtek:City=made-up",
+            "--Dtek:Street=made-up",
             "--Dtek:House=house:1",
             "--Telegram:Enabled=true",
             $"--Telegram:BotToken={settings[BotTokenKey]}",

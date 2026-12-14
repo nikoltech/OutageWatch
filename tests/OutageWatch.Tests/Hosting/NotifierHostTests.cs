@@ -23,7 +23,8 @@ public class NotifierHostTests
     private const string UnparsableTimeout = "bad-value";
     private const string UnparsableFlag = "bad-flag";
     private const string ZeroTimeoutArg = "--Run:Timeout=00:00:00";
-    private const string DtekAddressFormValue = "city=made-up&street=made-up";
+    private const string DtekCityValue = "made-up-city";
+    private const string DtekStreetValue = "made-up-street";
     private const string DtekHouseValue = "house:22/a";
     private static readonly TimeSpan DefaultRunTimeout = TimeSpan.FromMinutes(5);
 
@@ -117,7 +118,8 @@ public class NotifierHostTests
     {
         var ex = Assert.Throws<OptionsValidationException>(() => NotifierHost.Build([]));
 
-        Assert.Contains(ex.Failures, f => f.Contains("Dtek:AddressForm"));
+        Assert.Contains(ex.Failures, f => f.Contains("Dtek:City"));
+        Assert.Contains(ex.Failures, f => f.Contains("Dtek:Street"));
         Assert.Contains(ex.Failures, f => f.Contains("Dtek:House"));
     }
 
@@ -125,10 +127,11 @@ public class NotifierHostTests
     public void Build_DtekHouseMissing_ReportsSettingWithoutValues()
     {
         var ex = Assert.Throws<OptionsValidationException>(
-            () => NotifierHost.Build([$"--Dtek:AddressForm={DtekAddressFormValue}"]));
+            () => NotifierHost.Build([$"--Dtek:City={DtekCityValue}", $"--Dtek:Street={DtekStreetValue}"]));
 
         Assert.Contains("Dtek:House", Assert.Single(ex.Failures));
-        Assert.DoesNotContain(DtekAddressFormValue, ex.Message);
+        Assert.DoesNotContain(DtekCityValue, ex.Message);
+        Assert.DoesNotContain(DtekStreetValue, ex.Message);
     }
 
     [Fact]
@@ -283,5 +286,5 @@ public class NotifierHostTests
     ];
 
     private static IHost BuildWithDtek(string[] args) => NotifierHost.Build(
-        [$"--Dtek:AddressForm={DtekAddressFormValue}", $"--Dtek:House={DtekHouseValue}", .. args]);
+        [$"--Dtek:City={DtekCityValue}", $"--Dtek:Street={DtekStreetValue}", $"--Dtek:House={DtekHouseValue}", .. args]);
 }
