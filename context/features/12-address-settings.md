@@ -65,3 +65,4 @@
 
 - Гілка `feature/12-address-settings`, цей spec (окремий коміт); перевірка spec — без блокерів.
 - Код, тести й конфіги зі «Входить» — одним комітом; `dotnet build` без попереджень, `dotnet test` зелений локально (445 тестів, 8 `Explicit` пропущено); `git grep AddressForm` поза `context/features/` порожній.
+- Живий тест `live-test` на справжньому сайті — зелений; повний запуск `notifier` з Telegram — код виходу 0, `CurrentSchedule sent`.
