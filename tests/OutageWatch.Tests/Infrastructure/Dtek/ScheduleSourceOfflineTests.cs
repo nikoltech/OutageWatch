@@ -14,7 +14,8 @@ namespace OutageWatch.Tests.Infrastructure.Dtek;
 /// </summary>
 public class ScheduleSourceOfflineTests
 {
-    private const string AddressForm = "city=made-up&street=made-up";
+    private const string City = "made-up-city";
+    private const string Street = "made-up-street";
     private const string HouseWithTwoQueues = "5";
     private const string HouseWithOutage = "6";
     private const string ChallengePage = "<html><script src=\"/_Incapsula_Resource\"></script></html>";
@@ -82,7 +83,8 @@ public class ScheduleSourceOfflineTests
     {
         var builder = NotifierHost.CreateBuilder(
         [
-            $"--Dtek:AddressForm={AddressForm}",
+            $"--Dtek:City={City}",
+            $"--Dtek:Street={Street}",
             $"--Dtek:House={DtekOptions.HousePrefix}{house}",
             "--Dtek:FactTimeout=00:00:00.5",
             "--Dtek:Resilience:RetryDelay=00:00:00",

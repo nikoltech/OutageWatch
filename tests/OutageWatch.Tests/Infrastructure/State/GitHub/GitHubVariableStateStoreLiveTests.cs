@@ -23,7 +23,8 @@ public class GitHubVariableStateStoreLiveTests
         var key = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
         using var host = NotifierHost.Build(
         [
-            "--Dtek:AddressForm=made-up",
+            "--Dtek:City=made-up",
+            "--Dtek:Street=made-up",
             "--Dtek:House=house:1",
             "--State:Enabled=true",
             $"--State:Key={key}",
