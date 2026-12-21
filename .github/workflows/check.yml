@@ -25,6 +25,7 @@ jobs:
         env:
           ACTOR: ${{ github.actor }}
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # the "credentials stored unencrypted" warning is expected: ephemeral runner, job-scoped token, logout below
         run: |
           echo "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
           docker pull --quiet ghcr.io/nikoltech/outagewatch:latest
