@@ -14,6 +14,7 @@ public class CheckScheduleUseCaseTests
     private static readonly TimeSpan BlockedPause = TimeSpan.FromMinutes(30);
     private static readonly DateTimeOffset Start = new(2031, 3, 10, 12, 0, 0, TimeSpan.Zero);
     private static readonly Snapshot Current = SnapshotOf(DayOff(FirstDay, 1));
+    private static readonly Snapshot WithOutage = SnapshotOf(DayOff(FirstDay, 1), addressOutage: Outage);
     private static readonly Snapshot Changed = SnapshotOf(DayOff(FirstDay, 2));
     private static readonly Snapshot OnlyUpdatedAt = SnapshotOf(DayOff(FirstDay, 1), updatedAt: UpdatedAt.AddMinutes(5));
     private static readonly SourceResult Unavailable = new SourceResult.Unavailable("browser_failed");
@@ -106,6 +107,125 @@ public class CheckScheduleUseCaseTests
 
         Assert.Equal([new Notification.SourceRecovered(Start.AddHours(-2), Start)], notifier.Sent);
         Assert.Equal(new CheckState(Current, null, false), Assert.Single(store.Saved));
+    }
+
+    [Fact]
+    public async Task RunAsync_OutageAppears_SendsOnlyUnscheduledOutageAndSavesSnapshot()
+    {
+        var store = StoreWith(Current);
+
+        await RunAsync(new SourceResult.Ok(WithOutage), store);
+
+        Assert.Equal([new Notification.UnscheduledOutage(Outage, Start)], notifier.Sent);
+        Assert.Equal(new CheckState(WithOutage, null, false), Assert.Single(store.Saved));
+    }
+
+    [Fact]
+    public async Task RunAsync_OutageUnchanged_SendsNothing()
+    {
+        var store = StoreWith(WithOutage);
+
+        await RunAsync(new SourceResult.Ok(WithOutage with { UpdatedAt = UpdatedAt.AddMinutes(5) }), store);
+
+        Assert.Empty(notifier.Sent);
+        Assert.Empty(store.Saved);
+    }
+
+    [Fact]
+    public async Task RunAsync_OutageReasonChanges_SendsUnscheduledOutageAgain()
+    {
+        var changed = Outage with { Reason = "Reason B" };
+
+        await RunAsync(OkWithOutage(changed), StoreWith(WithOutage));
+
+        Assert.Equal([new Notification.UnscheduledOutage(changed, Start)], notifier.Sent);
+    }
+
+    [Fact]
+    public async Task RunAsync_OutageGetsEnd_SendsUnscheduledOutageAgain()
+    {
+        var changed = Outage with { End = new DateTime(2031, 3, 10, 17, 0, 0) };
+
+        await RunAsync(OkWithOutage(changed), StoreWith(WithOutage));
+
+        Assert.Equal([new Notification.UnscheduledOutage(changed, Start)], notifier.Sent);
+    }
+
+    [Fact]
+    public async Task RunAsync_OutageOnlyTypeChanges_SendsNothing()
+    {
+        await RunAsync(OkWithOutage(Outage with { Type = "Type B" }), StoreWith(WithOutage));
+
+        Assert.Empty(notifier.Sent);
+    }
+
+    [Fact]
+    public async Task RunAsync_FirstRunWithOutage_SendsScheduleThenOutage()
+    {
+        await RunAsync(new SourceResult.Ok(WithOutage), new FakeStateStore());
+
+        Assert.Equal(
+            [new Notification.CurrentSchedule(WithOutage, Start), new Notification.UnscheduledOutage(Outage, Start)],
+            notifier.Sent);
+    }
+
+    [Fact]
+    public async Task RunAsync_ScheduleChangesDuringOutage_SendsScheduleChangedWithoutTheOutageChange()
+    {
+        var after = SnapshotOf(DayOff(FirstDay, 2), addressOutage: Outage);
+
+        await RunAsync(new SourceResult.Ok(after), StoreWith(WithOutage));
+
+        var sent = Assert.IsType<Notification.ScheduleChanged>(Assert.Single(notifier.Sent));
+        Assert.Equal(SnapshotDiff.Compare(Current, Changed), sent.Changes);
+    }
+
+    [Fact]
+    public async Task RunAsync_OutageAndScheduleChangeTogether_SendsOutageBeforeSchedule()
+    {
+        var after = SnapshotOf(DayOff(FirstDay, 2), addressOutage: Outage);
+
+        await RunAsync(new SourceResult.Ok(after), StoreWith(Current));
+
+        Assert.Equal(
+            [typeof(Notification.UnscheduledOutage), typeof(Notification.ScheduleChanged)],
+            notifier.Sent.Select(sent => sent.GetType()));
+    }
+
+    [Fact]
+    public async Task RunAsync_OutageSendFails_KeepsStateAndSendsAgainNextRun()
+    {
+        var store = StoreWith(Current);
+        notifier.FailOn = 1;
+
+        await RunAsync(new SourceResult.Ok(WithOutage), store);
+
+        Assert.Empty(store.Saved);
+
+        notifier.FailOn = 0;
+        await RunAsync(new SourceResult.Ok(WithOutage), store);
+
+        Assert.Equal(2, notifier.Sent.Count);
+        Assert.All(notifier.Sent, sent => Assert.IsType<Notification.UnscheduledOutage>(sent));
+    }
+
+    [Fact]
+    public async Task RunAsync_OutageDisappears_SendsEndedOnceThenNothing()
+    {
+        var store = StoreWith(WithOutage);
+
+        await RunAsync(new SourceResult.Ok(Current), store);
+        await RunAsync(new SourceResult.Ok(Current), store);
+
+        Assert.Equal([new Notification.UnscheduledOutageEnded(Start)], notifier.Sent);
+    }
+
+    [Fact]
+    public async Task RunAsync_SourceFailsDuringOutage_IsNotTheEndOfTheOutage()
+    {
+        await RunAsync(Unavailable, StoreWith(WithOutage));
+
+        Assert.DoesNotContain(notifier.Sent, sent => sent is Notification.UnscheduledOutageEnded);
     }
 
     [Theory]
@@ -297,6 +417,10 @@ public class CheckScheduleUseCaseTests
         Unavailable,
         Failed,
     };
+
+    private static SourceResult OkWithOutage(AddressOutage? outage) => new SourceResult.Ok(WithOutage with { AddressOutage = outage });
+
+    private static FakeStateStore StoreWith(Snapshot snapshot) => new(new CheckState(snapshot, null, false));
 
     private Task RunAsync(SourceResult result, FakeStateStore store) =>
         CreateUseCase(new FakeScheduleSource(result), store).RunAsync(CancellationToken.None);

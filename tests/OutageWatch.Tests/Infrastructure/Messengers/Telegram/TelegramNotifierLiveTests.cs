@@ -12,10 +12,10 @@ public class TelegramNotifierLiveTests
     private const string ChatIdKey = "Telegram__ChatId";
     private static readonly DateTimeOffset CheckedAt = new(2031, 3, 10, 15, 40, 0, TimeSpan.FromHours(2));
 
-    // sends one message into the real chat: two shown queues of three, past and current intervals, marks, the folded change list and the button
+    // sends three messages into the real chat: the schedule (two shown queues of three, the outage remark, marks, the folded change list, the button), the outage and its end
     [Fact(Explicit = true)]
     [Trait("Telegram", "live")]
-    public async Task SendAsync_RealChat_DeliversTheScheduleMessage()
+    public async Task SendAsync_RealChat_DeliversTheScheduleAndOutageMessages()
     {
         var settings = DotEnv.Read(BotTokenKey, ChatIdKey);
         using var host = NotifierHost.Build(
@@ -30,12 +30,11 @@ public class TelegramNotifierLiveTests
         ]);
         var notifier = host.Services.GetRequiredService<INotifier>();
 
-        var sent = await notifier.SendAsync(Notification(), TestContext.Current.CancellationToken);
-
-        Assert.True(sent);
+        foreach (var notification in Notifications())
+            Assert.True(await notifier.SendAsync(notification, TestContext.Current.CancellationToken));
     }
 
-    private static Notification Notification()
+    private static Notification[] Notifications()
     {
         var today = Schedules.Day(Schedules.FirstDay, (16, HourSlot.Second), (17, HourSlot.No), (18, HourSlot.No));
         var tomorrow = Schedules.DayOff(Schedules.SecondDay, 8, 9);
@@ -57,10 +56,14 @@ public class TelegramNotifierLiveTests
             new OutageRemoved(Schedules.Queue, Schedules.FirstDay, Schedules.Off(21, 22)),
             new DayPublished(Schedules.Queue, Schedules.SecondDay),
             new OutageRemoved(Schedules.OtherQueue, Schedules.SecondDay, Schedules.Off(21, 22)),
-            new AddressOutageChanged(null, outage),
             new OutageAdded(Schedules.ThirdQueue, Schedules.FirstDay, Schedules.Off(15.5, 18)),
         ];
 
-        return new Notification.ScheduleChanged(snapshot, changes, CheckedAt);
+        return
+        [
+            new Notification.ScheduleChanged(snapshot, changes, CheckedAt),
+            new Notification.UnscheduledOutage(outage, CheckedAt),
+            new Notification.UnscheduledOutageEnded(CheckedAt),
+        ];
     }
 }

@@ -251,6 +251,8 @@ public class TelegramNotifierTests
         new Notification.QueuesChanged([Schedules.Queue], [Schedules.Queue, Schedules.OtherQueue], CheckedAt),
         new Notification.SourceUnavailable(new SourceResult.Unavailable("browser_failed"), Since, CheckedAt),
         new Notification.SourceRecovered(Since, CheckedAt),
+        new Notification.UnscheduledOutage(Schedules.Outage, CheckedAt),
+        new Notification.UnscheduledOutageEnded(CheckedAt),
     };
 
     private async Task<bool> SendAsync(

@@ -72,19 +72,35 @@ internal sealed class CheckScheduleUseCase(
     private static List<Notification> ScheduleNotifications(Snapshot? previous, Snapshot current, DateTimeOffset now)
     {
         if (previous is null)
-            return [new Notification.CurrentSchedule(current, now)];
+        {
+            List<Notification> first = [new Notification.CurrentSchedule(current, now)];
+
+            if (current.AddressOutage is { } outage)
+                first.Add(new Notification.UnscheduledOutage(outage, now));
+
+            return first;
+        }
 
         var changes = SnapshotDiff.Compare(previous, current);
+        var outageChange = changes.OfType<AddressOutageChanged>().FirstOrDefault();
+        var scheduleChanges = changes.Where(change => change is not AddressOutageChanged).ToList();
         List<Notification> notifications = [];
 
         if (changes.Any(change => change is QueueAdded or QueueRemoved))
             notifications.Add(new Notification.QueuesChanged(QueuesOf(previous), QueuesOf(current), now));
 
-        if (changes.Count > 0)
-            notifications.Add(new Notification.ScheduleChanged(current, changes, now));
+        if (outageChange is not null)
+            notifications.Add(OutageNotification(outageChange, now));
+
+        if (scheduleChanges.Count > 0)
+            notifications.Add(new Notification.ScheduleChanged(current, scheduleChanges, now));
 
         return notifications;
     }
+
+    private static Notification OutageNotification(AddressOutageChanged change, DateTimeOffset now) => change.Current is { } outage
+        ? new Notification.UnscheduledOutage(outage, now)
+        : new Notification.UnscheduledOutageEnded(now);
 
     private static List<QueueId> QueuesOf(Snapshot snapshot) => [.. snapshot.Queues.Select(queue => queue.Queue)];
 

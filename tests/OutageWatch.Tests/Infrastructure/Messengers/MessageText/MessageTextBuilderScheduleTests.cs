@@ -22,6 +22,8 @@ public class MessageTextBuilderScheduleTests
     private static readonly DaySchedule TomorrowMorningOutage = Schedules.DayOff(Schedules.SecondDay, 8, 9);
 
     private static readonly Interval Afternoon = Schedules.Off(15.5, 18);
+    private static readonly DateTimeOffset LocalAfternoon1540 = LocalAt(15, 40);
+    private const string Remark = "[h:🛠 Відключення поза графіком: час не уточнено.]\nReason A.";
 
     [Fact]
     public void Build_CurrentScheduleOneQueue_StartsWithTheQueueHeadingWithItsState()
@@ -134,16 +136,6 @@ public class MessageTextBuilderScheduleTests
     }
 
     [Fact]
-    public void Build_ThreeQueuesWithAddressOutage_PutsItBetweenTheLastShownQueueAndTheListOfAllQueues()
-    {
-        var snapshot = ThreeQueues() with { AddressOutage = Schedules.Outage };
-
-        var text = Build(Current(snapshot, LocalAt(15, 40)));
-
-        Assert.Contains("Завтра — ще не опублікований.\n\nReason A\n\nУсі підчерги будинку: 9.9, 9.8, 9.7", text);
-    }
-
-    [Fact]
     public void Build_OneQueue_HasNoListOfAllQueues()
     {
         var text = Build(Current(Schedules.SnapshotOf(AfternoonOutage), LocalAt(15, 40)));
@@ -187,84 +179,6 @@ public class MessageTextBuilderScheduleTests
         var text = Build(Changed(ThreeQueues(), changes, LocalAt(15, 40)));
 
         Assert.Single(text.Split('\n'), line => line.Contains("Підчерга 9.7: є зміни"));
-    }
-
-    [Fact]
-    public void Build_AddressOutageWithEnd_ShowsReasonThenEndInOneLineWithoutType()
-    {
-        var outage = new AddressOutage("Type A", "Reason A", new DateTime(2031, 3, 10, 8, 0, 0), new DateTime(2031, 3, 11, 18, 0, 0));
-
-        var text = Build(Current(Schedules.SnapshotOf(AfternoonOutage, addressOutage: outage), LocalAt(15, 40)));
-
-        Assert.Contains("\n\nЗавтра — ще не опублікований.\n\nReason A · до 18:00 11 березня\n\n[m:ДТЕК Одеса", text);
-        Assert.DoesNotContain("Type A", text);
-    }
-
-    [Fact]
-    public void Build_AddressOutageWithoutEnd_ShowsOnlyTheReason()
-    {
-        var text = Build(Current(Schedules.SnapshotOf(AfternoonOutage, addressOutage: Schedules.Outage), LocalAt(15, 40)));
-
-        Assert.Contains("\n\nЗавтра — ще не опублікований.\n\nReason A\n\n[m:ДТЕК Одеса", text);
-    }
-
-    [Fact]
-    public void Build_TwoQueues_ShowsTheAddressOutageOnceAfterTheLastQueue()
-    {
-        var snapshot = Schedules.SnapshotOf(
-            [Schedules.QueueOf(AfternoonOutage), Schedules.QueueOf(AfternoonOutage, queue: Schedules.OtherQueue)],
-            Schedules.Outage);
-
-        var text = Build(Current(snapshot, LocalAt(15, 40)));
-
-        Assert.Single(text.Split('\n'), line => line == "Reason A");
-        Assert.EndsWith("Завтра — ще не опублікований.\n\nReason A\n\n[m:ДТЕК Одеса, оновлено 10 березня о 12:00]", text);
-    }
-
-    [Fact]
-    public void Build_NoAddressOutage_HasNoAddressLine()
-    {
-        var text = Build(Current(Schedules.SnapshotOf(AfternoonOutage), LocalAt(15, 40)));
-
-        Assert.EndsWith("Завтра — ще не опублікований.\n\n[m:ДТЕК Одеса, оновлено 10 березня о 12:00]", text);
-        Assert.DoesNotContain("Відключення за адресою", text);
-    }
-
-    [Fact]
-    public void Build_AddressOutageStarted_ListsItWithoutMarkingTheLine()
-    {
-        var snapshot = Schedules.SnapshotOf(AfternoonOutage, addressOutage: Schedules.Outage);
-
-        var text = Build(Changed(snapshot, [new AddressOutageChanged(null, Schedules.Outage)], LocalAt(15, 40)));
-
-        Assert.Contains("\n\nReason A\n\n┃", text);
-        Assert.DoesNotContain("❗", text);
-        Assert.Contains("\n┃ • Відключення за адресою: нове", text);
-    }
-
-    [Fact]
-    public void Build_AddressOutageChanged_ListsItWithoutMarkingTheLine()
-    {
-        var snapshot = Schedules.SnapshotOf(AfternoonOutage, addressOutage: Schedules.Outage);
-        var previous = Schedules.Outage with { Reason = "Reason B" };
-
-        var text = Build(Changed(snapshot, [new AddressOutageChanged(previous, Schedules.Outage)], LocalAt(15, 40)));
-
-        Assert.Contains("\n\nReason A\n\n┃", text);
-        Assert.DoesNotContain("❗", text);
-        Assert.Contains("\n┃ • Відключення за адресою: змінилося", text);
-    }
-
-    [Fact]
-    public void Build_AddressOutageEnded_HasNoLineButIsListed()
-    {
-        var change = new AddressOutageChanged(Schedules.Outage, null);
-
-        var text = Build(Changed(Schedules.SnapshotOf(AfternoonOutage), [change], LocalAt(15, 40)));
-
-        Assert.DoesNotContain("Reason A", text);
-        Assert.DoesNotContain("❗", text);
-        Assert.Contains("\n┃ • Відключення за адресою: скінчилося", text);
     }
 
     [Fact]
@@ -370,14 +284,13 @@ public class MessageTextBuilderScheduleTests
     }
 
     [Fact]
-    public void Build_TwoQueuesShown_PrefixesQueueLinesWithTheQueueButNotTheAddressLine()
+    public void Build_TwoQueuesShown_PrefixesQueueLinesWithTheQueue()
     {
         ScheduleChange[] changes =
         [
             new OutageChanged(Schedules.Queue, Schedules.FirstDay, Schedules.Off(15.5, 20), Afternoon),
             new OutageRemoved(Schedules.OtherQueue, Schedules.SecondDay, Schedules.Off(21, 22)),
             new DayPublished(Schedules.Queue, Schedules.SecondDay),
-            new AddressOutageChanged(Schedules.Outage, null),
         ];
         var snapshot = Schedules.SnapshotOf([
             Schedules.QueueOf(AfternoonOutage, TomorrowMorningOutage),
@@ -389,7 +302,6 @@ public class MessageTextBuilderScheduleTests
         Assert.Contains("\n┃ • 9.9, сьогодні: відключення до 18:00 замість 20:00", text);
         Assert.Contains("\n┃ • 9.8, завтра: скасовано 21:00 – 22:00", text);
         Assert.Contains("\n┃ • 9.9, завтра опубліковано: відключення 07:00 – 09:00", text);
-        Assert.Contains("\n┃ • Відключення за адресою: скінчилося", text);
     }
 
     [Fact]
@@ -435,6 +347,75 @@ public class MessageTextBuilderScheduleTests
         var collapsible = Assert.Single(text.Blocks, block => block.Collapsible);
         Assert.Same(collapsible, text.Blocks[^2]);
         Assert.Equal(SpanRole.Heading, collapsible.Lines[0].Spans[0].Role);
+    }
+
+    [Fact]
+    public void Build_OutageInProgress_StartsWithTheRemarkAndNamesNoStateInTheQueueHeading()
+    {
+        var snapshot = Schedules.SnapshotOf(AfternoonOutage, addressOutage: Schedules.Outage);
+
+        var text = Build(Current(snapshot, LocalAfternoon1540));
+
+        Assert.StartsWith(
+            Remark + "\n\n[h:Підчерга 9.9]\n\n[h:Сьогодні], 10 березня\n",
+            text);
+    }
+
+    [Fact]
+    public void Build_OutageInProgressInChangedSchedule_HasRemarkNoStateAndNoAddressLines()
+    {
+        var snapshot = Schedules.SnapshotOf(AfternoonOutage, addressOutage: Schedules.Outage);
+        var change = new OutageAdded(Schedules.Queue, Schedules.FirstDay, Afternoon);
+
+        var text = Build(Changed(snapshot, [change], LocalAfternoon1540));
+
+        Assert.StartsWith(Remark + "\n\n[h:Підчерга 9.9]\n", text);
+        Assert.Single(text.Split('\n'), line => line.Contains("Reason A"));
+        Assert.DoesNotContain("Відключення за адресою", text);
+    }
+
+    [Fact]
+    public void Build_OutageInProgressWithTwoQueues_PutsTheRemarkOnceAndNamesNoState()
+    {
+        var snapshot = TwoQueues() with { AddressOutage = Schedules.Outage };
+
+        var text = Build(Current(snapshot, LocalAfternoon1540));
+
+        Assert.Single(text.Split('\n'), line => line.Contains("Відключення поза графіком"));
+        Assert.Contains("[h:Підчерга 9.9]", text);
+        Assert.Contains("[h:Підчерга 9.8]", text);
+    }
+
+    [Fact]
+    public void Build_OutageStartsLater_HasNoRemarkAndKeepsTheState()
+    {
+        var later = Schedules.Outage with { Start = new DateTime(2031, 3, 10, 18, 0, 0) };
+        var snapshot = Schedules.SnapshotOf(AfternoonOutage, addressOutage: later);
+
+        var text = Build(Current(snapshot, LocalAfternoon1540));
+
+        Assert.StartsWith("[h:Підчерга 9.9 · 🔴 світла немає до 18:00]\n", text);
+        Assert.DoesNotContain("Reason A", text);
+    }
+
+    [Fact]
+    public void Build_NoOutage_HasNoRemark()
+    {
+        var text = Build(Current(Schedules.SnapshotOf(AfternoonOutage), LocalAfternoon1540));
+
+        Assert.DoesNotContain("Відключення поза графіком", text);
+        Assert.EndsWith("Завтра — ще не опублікований.\n\n[m:ДТЕК Одеса, оновлено 10 березня о 12:00]", text);
+    }
+
+    [Fact]
+    public void Build_AddressOutageChangeInTheList_IsNotWordedAsAScheduleChange()
+    {
+        var change = new AddressOutageChanged(null, Schedules.Outage);
+
+        var text = Build(Changed(Schedules.SnapshotOf(AfternoonOutage), [change], LocalAfternoon1540));
+
+        Assert.DoesNotContain("Відключення за адресою", text);
+        Assert.DoesNotContain("┃", text);
     }
 
     private static Notification Current(Snapshot snapshot, DateTimeOffset checkedAt) =>

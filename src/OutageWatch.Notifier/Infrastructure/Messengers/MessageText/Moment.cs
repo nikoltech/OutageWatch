@@ -10,6 +10,14 @@ internal readonly record struct Moment(DateOnly Date, TimeSpan Time)
         return new Moment(DateOnly.FromDateTime(local.DateTime), local.TimeOfDay);
     }
 
+    /// <summary>IsAtOrAfter tells whether this moment is not earlier than a time given in the schedule's time zone.</summary>
+    public bool IsAtOrAfter(DateTime time)
+    {
+        var day = DateOnly.FromDateTime(time);
+
+        return day < Date || (day == Date && time.TimeOfDay <= Time);
+    }
+
     /// <summary>DayWord names a day as the reader would: today, tomorrow, or the weekday with the date.</summary>
     public string DayWord(DateOnly day) => day == Date ? "Сьогодні"
         : day == Date.AddDays(1) ? "Завтра"

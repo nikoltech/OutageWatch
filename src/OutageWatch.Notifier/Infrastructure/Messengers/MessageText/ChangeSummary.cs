@@ -57,7 +57,6 @@ internal static class ChangeSummary
         OutageRemoved removed => $"{moment.DayWord(removed.Date)}: скасовано {Span(removed.Interval)}",
         DayPublished published => $"{moment.DayWord(published.Date)} опубліковано: {Outages(queue!, published.Date)}",
         DayWithdrawn withdrawn => $"{moment.DayWord(withdrawn.Date)}: графік знято",
-        AddressOutageChanged address => $"Відключення за адресою: {AddressChange(address)}",
         _ => null,
     };
 
@@ -84,13 +83,6 @@ internal static class ChangeSummary
 
         return outages.Length == 0 ? "без відключень" : $"відключення {string.Join(", ", outages)}";
     }
-
-    private static string AddressChange(AddressOutageChanged change) => (change.Previous, change.Current) switch
-    {
-        (_, null) => "скінчилося",
-        (null, _) => "нове",
-        _ => "змінилося",
-    };
 
     private static string LowerFirst(string text) => char.ToLower(text[0], System.Globalization.CultureInfo.InvariantCulture) + text[1..];
 }

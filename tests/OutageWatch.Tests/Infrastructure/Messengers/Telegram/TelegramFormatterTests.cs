@@ -69,9 +69,8 @@ public class TelegramFormatterTests
     public void Format_AddressOutageWithMarkupFromDtek_IsEscaped()
     {
         var outage = new AddressOutage("Type", "<b>Reason</b> & co", new DateTime(2031, 3, 10, 8, 0, 0), null);
-        var day = Schedules.Day(Schedules.FirstDay);
-        var notification = new Notification.CurrentSchedule(
-            Schedules.SnapshotOf(day, addressOutage: outage),
+        var notification = new Notification.UnscheduledOutage(
+            outage,
             new DateTimeOffset(2031, 3, 10, 12, 0, 0, TimeSpan.FromHours(2)));
 
         var html = TelegramFormatter.Format(MessageTextBuilder.Build(notification, Zones.Kyiv));

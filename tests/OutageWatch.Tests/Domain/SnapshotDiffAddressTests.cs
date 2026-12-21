@@ -41,6 +41,23 @@ public class SnapshotDiffAddressTests
     }
 
     [Fact]
+    public void Compare_AddressOutageReasonChanges_ReturnsChange() =>
+        AssertChange(Outage with { Reason = "Reason B" });
+
+    [Fact]
+    public void Compare_AddressOutageStartChanges_ReturnsChange() =>
+        AssertChange(Outage with { Start = new DateTime(2031, 3, 10, 9, 0, 0) });
+
+    [Fact]
+    public void Compare_AddressOutageOnlyTypeChanges_ReturnsNoChanges()
+    {
+        var old = SnapshotOf(Day(FirstDay), addressOutage: Outage);
+        var current = SnapshotOf(Day(FirstDay), addressOutage: Outage with { Type = "Type B" });
+
+        Assert.Empty(SnapshotDiff.Compare(old, current));
+    }
+
+    [Fact]
     public void Compare_SameAddressOutage_ReturnsNoChanges()
     {
         var old = SnapshotOf(Day(FirstDay), addressOutage: Outage);
@@ -64,5 +81,14 @@ public class SnapshotDiffAddressTests
                 new AddressOutageChanged(null, Outage),
             ],
             changes);
+    }
+
+    private static void AssertChange(AddressOutage changed)
+    {
+        var changes = SnapshotDiff.Compare(
+            SnapshotOf(Day(FirstDay), addressOutage: Outage),
+            SnapshotOf(Day(FirstDay), addressOutage: changed));
+
+        Assert.Equal([new AddressOutageChanged(Outage, changed)], changes);
     }
 }
