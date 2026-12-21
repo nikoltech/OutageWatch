@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "presets": {
+    "invariants-quirks": {
+      "version": "1.0.0",
+      "source": "local",
+      "manifest_hash": "sha256:9c07557c927b8c3cd91303e1f7f81d7f825820146f269788f5c9d6e980d4b3d5",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {},
+      "registered_skills": {},
+      "installed_at": "2026-12-21T12:02:43.315990+00:00"
+    }
+  }
+}

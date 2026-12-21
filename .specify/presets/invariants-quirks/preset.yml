@@ -1,0 +1,21 @@
+schema_version: "1.0"
+
+preset:
+  id: "invariants-quirks"
+  name: "Invariants and quirks"
+  version: "1.0.0"
+  description: "Appends Invariants (C) and Intentional quirks (Q) sections to every spec; rules in context/process/spec.md."
+
+requires:
+  speckit_version: ">=1.5.0"
+
+provides:
+  templates:
+    - type: "template"
+      name: "spec-template"
+      file: "templates/spec-addendum.md"
+      description: "Invariants and intentional quirks for changes to existing code"
+      strategy: "append"
+
+tags:
+  - "spec"
