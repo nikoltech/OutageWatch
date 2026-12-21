@@ -83,7 +83,7 @@ internal static class ScheduleText
         Moment moment,
         bool outageRemarked)
     {
-        var queueChanges = changes.Where(change => ChangeSummary.QueueOf(change) == queue.Queue).ToArray();
+        var queueChanges = changes.OfType<QueueScheduleChange>().Where(change => change.Queue == queue.Queue).ToArray();
         var name = $"Підчерга {TextFormat.Queue(queue.Queue)}";
         var heading = !outageRemarked && StateNow(queue, moment) is { } state ? $"{name}{Separator}{Marker(state.Power)} {Sentence(state).ToLowerInvariant()}" : name;
 
@@ -143,7 +143,7 @@ internal static class ScheduleText
         Moment moment)
     {
         var role = RoleOf(interval, date, moment);
-        var text = $"{ChangeSummary.Span(interval)}{Separator}{TextFormat.Duration(interval.Duration)}";
+        var text = $"{TextFormat.Span(interval)}{Separator}{TextFormat.Duration(interval.Duration)}";
         List<TextSpan> spans =
         [
             new TextSpan($"{Marker(interval.State)} ", SpanRole.Normal),
@@ -154,7 +154,7 @@ internal static class ScheduleText
             spans.Add(new TextSpan($"{Separator}{ChangeMark}нове", SpanRole.Normal));
 
         if (changes.OfType<OutageChanged>().FirstOrDefault(change => change.Date == date && change.Current == interval) is { } changed)
-            spans.Add(new TextSpan($"{Separator}{ChangeMark}було {ChangeSummary.Span(changed.Previous)}", SpanRole.Normal));
+            spans.Add(new TextSpan($"{Separator}{ChangeMark}було {TextFormat.Span(changed.Previous)}", SpanRole.Normal));
 
         return new TextLine(spans);
     }
