@@ -46,7 +46,7 @@ internal static class ChangeSummary
         DayPublished published => $"{moment.DayWord(published.Date)} опубліковано: {Outages(queue!, published.Date)}",
         DayWithdrawn withdrawn => $"{moment.DayWord(withdrawn.Date)}: графік знято",
         QueueAdded or QueueRemoved or AddressOutageChanged => null,
-        _ => throw new ArgumentOutOfRangeException(nameof(change), change, "The change kind is not known."),
+        _ => throw new ArgumentOutOfRangeException(nameof(change), $"The change kind {change.GetType().Name} is not known."),
     };
 
     private static string ChangedOutage(OutageChanged change)
