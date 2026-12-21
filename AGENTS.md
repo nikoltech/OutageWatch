@@ -16,10 +16,11 @@ Always read @context/project-overview.md
 
 Read before the named action:
 
-- `context/features/NN-<slug>.md` — spec of the current branch `feature/NN-<slug>`; on `main`, ask which one.
-- `context/process/workflow.md` — before starting or closing a stage, or reviewing.
+- `specs/<branch>/` — Spec Kit artifacts of the current feature branch (`spec.md`, `plan.md`, `tasks.md`); on `main`, ask which one.
+- `context/process/spec.md` — before writing or changing a spec (`specify`, `clarify`).
+- `context/process/workflow.md` — before starting a feature, after each Spec Kit step, before closing a feature, or reviewing.
 - `context/process/manual-steps.md` — before a step that needs a human's action or consent.
-- `context/roadmap.md` (if present) — before planning the project build or a global rework; features are not planned there.
+- `context/roadmap.md` (if present) — before planning stages.
 - `docs/adr/index.md` — before revisiting a decision.
 - `context/architecture.md` — before writing code.
 - `docs/research/index.md` — before proposing an alternative.
