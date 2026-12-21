@@ -90,7 +90,8 @@ context/message-format.md, src/…/Application/AGENTS.md   при закритт
 1. **Паралельно** (різні файли, кожне з тестами в тому ж завданні):
    - `SnapshotDiff`: зміна лише `Reason`/`Start`/`End`.
    - `Notification`: `UnscheduledOutage`, `UnscheduledOutageEnded`.
-   - `Moment`: «настав час» і текст відключення (спільний для ремарки й окремого повідомлення).
+   - `Moment`: перевірка «відключення діє».
+   - Текст відключення (`OutageText`, спільний для ремарки й окремого повідомлення) — після `Moment`, у US1.
 2. **Після групи 1**: `CheckScheduleUseCase` (відділити `AddressOutageChanged`, порядок у запуску, перший запуск) — залежить від `SnapshotDiff` і `Notification`.
 3. **Після груп 1–2** (послідовно, спільні файли тексту): `MessageTextBuilder` (два види), `ScheduleText` (ремарка, заголовок без стану), `ChangeSummary` (прибрати запис).
 4. **Тест Telegram без кнопки** — після п. 3.
