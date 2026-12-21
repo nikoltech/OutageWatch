@@ -27,7 +27,7 @@ OutageWatch.slnx
    └─ research/                   дослідження, індекс `index.md`
 ```
 
-Залежності: `Notifier → Core`; `Core` не посилається на інші проєкти солюшна (межу тримає компілятор). Усередині Core: `Application → Domain`. Адаптери в `Infrastructure/` не посилаються один на одного (за бажання — тест архітектури: NetArchTest / ArchUnitNET).
+Залежності: `Notifier → Core`; `Core` не посилається на інші проєкти солюшна (межу тримає компілятор). Усередині Core: `Application → Domain`. Адаптери в `Infrastructure/` не посилаються один на одного; `Domain` не посилається на `Application` — обидві межі перевіряє `LayerBoundaryTests`.
 
 ## Шари
 
