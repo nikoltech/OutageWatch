@@ -17,6 +17,6 @@ internal static class MessageTextBuilder
             $"⚠️ Графік тимчасово недоступний з {TextFormat.Time(TimeZoneInfo.ConvertTime(unavailable.Since, zone).DateTime)}. " +
             "Напишемо, щойно він з'явиться."),
         Notification.SourceRecovered => StyledText.Single("✅ Графік знову доступний"),
-        _ => throw new ArgumentOutOfRangeException(nameof(notification), notification, "The notification kind is not known."),
+        _ => throw new ArgumentOutOfRangeException(nameof(notification), $"The notification kind {notification.GetType().Name} is not known."),
     };
 }
