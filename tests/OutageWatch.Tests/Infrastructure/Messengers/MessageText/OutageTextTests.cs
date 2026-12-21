@@ -54,8 +54,8 @@ public class OutageTextTests
 
     private static string Render(DateTime start, DateTime? end = null, string reason = "Reason A")
     {
-        var outage = new AddressOutage("Type A", reason, start, end);
+        var outage = Schedules.Outage with { Reason = reason, Start = start, End = end };
 
-        return MessageTextRender.Plain(new StyledText([new TextBlock(OutageText.Lines(outage, Now))]));
+        return MessageTextRender.Plain(OutageText.Message(outage, Now));
     }
 }

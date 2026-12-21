@@ -136,7 +136,7 @@ public class CheckScheduleUseCaseTests
     {
         var changed = Outage with { Reason = "Reason B" };
 
-        await RunAsync(new SourceResult.Ok(WithOutage with { AddressOutage = changed }), StoreWith(WithOutage));
+        await RunAsync(OkWithOutage(changed), StoreWith(WithOutage));
 
         Assert.Equal([new Notification.UnscheduledOutage(changed, Start)], notifier.Sent);
     }
@@ -146,7 +146,7 @@ public class CheckScheduleUseCaseTests
     {
         var changed = Outage with { End = new DateTime(2031, 3, 10, 17, 0, 0) };
 
-        await RunAsync(new SourceResult.Ok(WithOutage with { AddressOutage = changed }), StoreWith(WithOutage));
+        await RunAsync(OkWithOutage(changed), StoreWith(WithOutage));
 
         Assert.Equal([new Notification.UnscheduledOutage(changed, Start)], notifier.Sent);
     }
@@ -154,7 +154,7 @@ public class CheckScheduleUseCaseTests
     [Fact]
     public async Task RunAsync_OutageOnlyTypeChanges_SendsNothing()
     {
-        await RunAsync(new SourceResult.Ok(WithOutage with { AddressOutage = Outage with { Type = "Type B" } }), StoreWith(WithOutage));
+        await RunAsync(OkWithOutage(Outage with { Type = "Type B" }), StoreWith(WithOutage));
 
         Assert.Empty(notifier.Sent);
     }
@@ -417,6 +417,8 @@ public class CheckScheduleUseCaseTests
         Unavailable,
         Failed,
     };
+
+    private static SourceResult OkWithOutage(AddressOutage? outage) => new SourceResult.Ok(WithOutage with { AddressOutage = outage });
 
     private static FakeStateStore StoreWith(Snapshot snapshot) => new(new CheckState(snapshot, null, false));
 

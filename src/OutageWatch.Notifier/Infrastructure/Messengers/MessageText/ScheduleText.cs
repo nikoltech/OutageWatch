@@ -31,14 +31,14 @@ internal static class ScheduleText
         var shown = snapshot.Queues.Take(ShownQueues).ToArray();
         var summary = withChangeList ? ChangeSummary.Lines(shown, changes, moment) : [];
         List<TextLine> main = [.. OutageRemark(snapshot.AddressOutage, moment)];
-        var withState = main.Count == 0;
+        var outageRemarked = main.Count > 0;
 
         for (var index = 0; index < shown.Length; index++)
         {
             if (index > 0)
                 main.Add(TextLine.Blank);
 
-            main.AddRange(QueueLines(shown[index], changes, moment, withState));
+            main.AddRange(QueueLines(shown[index], changes, moment, outageRemarked));
         }
 
         List<TextBlock> blocks = [];
@@ -59,7 +59,7 @@ internal static class ScheduleText
         return new StyledText(blocks);
     }
 
-    private static IEnumerable<TextLine> OutageRemark(AddressOutage? outage, Moment moment)
+    private static IReadOnlyList<TextLine> OutageRemark(AddressOutage? outage, Moment moment)
     {
         if (outage is null || !OutageText.IsInProgress(outage, moment))
             return [];
@@ -81,11 +81,11 @@ internal static class ScheduleText
         QueueSchedule queue,
         IReadOnlyList<ScheduleChange> changes,
         Moment moment,
-        bool withState)
+        bool outageRemarked)
     {
         var queueChanges = changes.Where(change => ChangeSummary.QueueOf(change) == queue.Queue).ToArray();
         var name = $"Підчерга {TextFormat.Queue(queue.Queue)}";
-        var heading = withState && StateNow(queue, moment) is { } state ? $"{name}{Separator}{Marker(state.Power)} {Sentence(state).ToLowerInvariant()}" : name;
+        var heading = !outageRemarked && StateNow(queue, moment) is { } state ? $"{name}{Separator}{Marker(state.Power)} {Sentence(state).ToLowerInvariant()}" : name;
 
         yield return TextLine.Of(heading, SpanRole.Heading);
 

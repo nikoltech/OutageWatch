@@ -1,5 +1,4 @@
 using OutageWatch.Core.Application;
-using OutageWatch.Core.Domain;
 using OutageWatch.Notifier.Infrastructure.Messengers.MessageText;
 using OutageWatch.Tests.TestSupport;
 
@@ -22,9 +21,7 @@ public class MessageTextBuilderOutageTests
     [Fact]
     public void Build_UnscheduledOutage_ShowsNoTypeOrAddress()
     {
-        var outage = new AddressOutage("Type A", "Reason A", new DateTime(2031, 3, 10, 8, 0, 0), null);
-
-        var text = Render(new Notification.UnscheduledOutage(outage, CheckedAt));
+        var text = Render(new Notification.UnscheduledOutage(Schedules.Outage, CheckedAt));
 
         Assert.DoesNotContain("Type A", text);
         Assert.Contains("Reason A", text);
