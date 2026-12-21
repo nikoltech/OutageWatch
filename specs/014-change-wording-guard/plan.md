@@ -4,7 +4,7 @@
 
 ## Summary
 
-Зміни всередині підчерги отримують у домені спільну базу `QueueChange` з `Queue`; `ChangeSummary.QueueOf` зникає, код повідомлень читає підчергу з бази. `ChangeSummary.Describe` явно перелічує види, яких немає в списку змін, і кидає на невідомому виді; новий тест в `Architecture/` перебирає всі види змін і подає зразок кожного в `ChangeSummary`. `Span` переїжджає в `TextFormat`. Тексти повідомлень побайтно ті самі. Деталі — `research.md`, `data-model.md`.
+Зміни всередині підчерги отримують у домені спільну базу `QueueScheduleChange` з `Queue`; `ChangeSummary.QueueOf` зникає, код повідомлень читає підчергу з бази. `ChangeSummary.Describe` явно перелічує види, яких немає в списку змін, і кидає на невідомому виді; новий тест в `Architecture/` перебирає всі види змін і подає зразок кожного в `ChangeSummary`. `Span` переїжджає в `TextFormat`. Тексти повідомлень побайтно ті самі. Деталі — `research.md`, `data-model.md`.
 
 ## Technical Context
 
@@ -59,12 +59,12 @@ specs/014-change-wording-guard/
 
 ```text
 src/OutageWatch.Core/Domain/
-└── ScheduleChange.cs                         # + QueueChange; 5 видів наслідують її
+└── ScheduleChange.cs                         # + QueueScheduleChange; 5 видів наслідують її
 
 src/OutageWatch.Notifier/Infrastructure/Messengers/MessageText/
 ├── TextFormat.cs                             # + Span(Interval)
 ├── ChangeSummary.cs                          # − QueueOf, − Span; Describe: явний пропуск + throw
-└── ScheduleText.cs                           # QueueChange замість QueueOf; TextFormat.Span
+└── ScheduleText.cs                           # QueueScheduleChange замість QueueOf; TextFormat.Span
 
 tests/OutageWatch.Tests/Architecture/
 └── ChangeWordingTests.cs                     # новий: кожен вид зміни сформульований або пропущений

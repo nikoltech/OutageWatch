@@ -2,9 +2,9 @@
 
 ## Рішення 1. Підчерга — у спільній базі змін підчерги
 
-- **Decision**: у `ScheduleChange.cs` додати `public abstract record QueueChange(QueueId Queue) : ScheduleChange;`; `DayPublished`, `DayWithdrawn`, `OutageAdded`, `OutageRemoved`, `OutageChanged` наслідують її й передають `Queue` у базу: `DayPublished(QueueId Queue, DateOnly Date) : QueueChange(Queue)`.
-- **Rationale**: позиційний параметр, переданий у базу, не створює нової властивості; поля, порядок деконструкції, рівність і `ToString` за значеннями лишаються ті самі (C2, FR-005). Код повідомлень читає підчергу через `change is QueueChange { Queue: var queue }` — без зіставлення «вид → підчерга».
-- **Alternatives considered**: інтерфейс `IQueueChange` — те саме, але гірше читається в pattern matching і не дає спільної рівності; лишити `QueueOf` із винятком (варіант B з clarify) — відкинуто власником.
+- **Decision**: у `ScheduleChange.cs` додати `public abstract record QueueScheduleChange(QueueId Queue) : ScheduleChange;`; `DayPublished`, `DayWithdrawn`, `OutageAdded`, `OutageRemoved`, `OutageChanged` наслідують її й передають `Queue` у базу: `DayPublished(QueueId Queue, DateOnly Date) : QueueScheduleChange(Queue)`.
+- **Rationale**: позиційний параметр, переданий у базу, не створює нової властивості; поля, порядок деконструкції, рівність і `ToString` за значеннями лишаються ті самі (C2, FR-005). Код повідомлень читає підчергу через `change is QueueScheduleChange { Queue: var queue }` — без зіставлення «вид → підчерга».
+- **Alternatives considered**: інтерфейс `IQueueChange` — те саме, але гірше читається в pattern matching і не дає спільної рівності; лишити `QueueOf` із винятком (варіант B з clarify) — відкинуто власником; назва `QueueChange` — відкинута: підказує, що туди належить усе з полем `Queue`, зокрема `QueueAdded`, хоча це зміна складу підчерг, а не графіка підчерги.
 
 ## Рішення 2. Перелік видів «не показується» — гілка switch у `Describe`
 
