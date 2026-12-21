@@ -8,7 +8,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Додати `PackageReference` `NetArchTest.Rules` версії `1.3.2` (фіксована) у `tests/OutageWatch.Tests/OutageWatch.Tests.csproj`; `dotnet build OutageWatch.slnx` без попереджень.
+- [X] T001 Додати `PackageReference` `NetArchTest.Rules` версії `1.3.2` (фіксована) у `tests/OutageWatch.Tests/OutageWatch.Tests.csproj`; `dotnet build OutageWatch.slnx` без попереджень.
 
 ## Phase 2: User Story 1 — порушення межі падає в тестах (P1) 🎯 MVP
 
@@ -16,9 +16,9 @@
 
 **Independent Test**: `quickstart.md` — тимчасове порушення в `Domain` і між адаптерами валить відповідні тести.
 
-- [ ] T002 [US1] Створити `tests/OutageWatch.Tests/Architecture/LayerBoundaryTests.cs` (простір імен `OutageWatch.Tests.Architecture`, docstring класу: що ламається без тесту, за `tests.md`): допоміжний `FindViolations(assembly, namespace, forbiddenNamespaces)` повертає рядки «повна назва типу → заборонений простір імен» і кидає виняток, якщо в `namespace` немає жодного типу (FR-008); правила задавати повними іменами просторів (`research.md`, «Ризики»).
-- [ ] T003 [US1] У тому ж файлі додати `Domain_DoesNotDependOnApplication` (`OutageWatch.Core.Domain` ↛ `OutageWatch.Core.Application`, збірка `Core`) і `Adapters_DoNotDependOnEachOther`: адаптери — перші сегменти просторів імен під `OutageWatch.Notifier.Infrastructure.` у збірці `Notifier`, крім `Resilience`; тест стверджує, що серед знайдених є `Dtek`, `Messengers` і `State` (інакше правило пройшло б вхолосту); кожен адаптер перевіряється проти решти (FR-001, FR-002, FR-007, FR-008).
-- [ ] T004 [US1] У тому ж файлі додати фікстурні типи у вкладених просторах імен тестової збірки й тести механізму: `FindViolations_ForbiddenDependency_ReportsTypeAndNamespace` (порушення знайдено, рядок містить і тип, і заборонений простір), `FindViolations_EmptyNamespace_Throws` (FR-003, FR-008).
+- [X] T002 [US1] Створити `tests/OutageWatch.Tests/Architecture/LayerBoundaryTests.cs` (простір імен `OutageWatch.Tests.Architecture`, docstring класу: що ламається без тесту, за `tests.md`): допоміжний `FindViolations(assembly, namespace, forbiddenNamespaces)` повертає рядки «повна назва типу → заборонений простір імен» і кидає виняток, якщо в `namespace` немає жодного типу (FR-008); правила задавати повними іменами просторів (`research.md`, «Ризики»).
+- [X] T003 [US1] У тому ж файлі додати `Domain_DoesNotDependOnApplication` (`OutageWatch.Core.Domain` ↛ `OutageWatch.Core.Application`, збірка `Core`) і `Adapters_DoNotDependOnEachOther`: адаптери — перші сегменти просторів імен під `OutageWatch.Notifier.Infrastructure.` у збірці `Notifier`, крім `Resilience`; тест стверджує, що серед знайдених є `Dtek`, `Messengers` і `State` (інакше правило пройшло б вхолосту); кожен адаптер перевіряється проти решти (FR-001, FR-002, FR-007, FR-008).
+- [X] T004 [US1] У тому ж файлі додати фікстурні типи у вкладених просторах імен тестової збірки й тести механізму: `FindViolations_ForbiddenDependency_ReportsTypeAndNamespace` (порушення знайдено, рядок містить і тип, і заборонений простір), `FindViolations_EmptyNamespace_Throws` (FR-003, FR-008).
 
 **Checkpoint**: `dotnet test --solution OutageWatch.slnx --filter-method "*LayerBoundaryTests*"` — запущено >0 тестів, усі проходять.
 
@@ -28,13 +28,13 @@
 
 **Independent Test**: на поточному коді обидва правила проходять, хоча адаптери користуються `Core` і `Resilience`.
 
-- [ ] T005 [US2] У `LayerBoundaryTests.cs` додати `FindViolations_AllowedDependency_ReportsNothing` (фікстура з дозволеною залежністю); переконатися, що `Domain_DoesNotDependOnApplication` і `Adapters_DoNotDependOnEachOther` проходять на поточному коді. Якщо ні — зупинитися й повідомити власника про знайдене порушення, правило не послаблювати.
+- [X] T005 [US2] У `LayerBoundaryTests.cs` додати `FindViolations_AllowedDependency_ReportsNothing` (фікстура з дозволеною залежністю); переконатися, що `Domain_DoesNotDependOnApplication` і `Adapters_DoNotDependOnEachOther` проходять на поточному коді. Якщо ні — зупинитися й повідомити власника про знайдене порушення, правило не послаблювати.
 
 ## Phase 4: Polish
 
-- [ ] T006 Оновити `context/architecture.md`, розділ «Залежності»: замість «за бажання — тест архітектури: NetArchTest / ArchUnitNET» записати, що межі `Domain` ↛ `Application` і адаптерів між собою перевіряє `LayerBoundaryTests` (FR-006); звірити решту розділу зі спеком.
-- [ ] T007 Виконати перевірку з `quickstart.md`: тимчасове порушення в `Domain` і між адаптерами валить відповідні тести; повернути `git restore src`, тимчасові правки не комітити (SC-001).
-- [ ] T008 `dotnet build OutageWatch.slnx` без попереджень і `dotnet test --solution OutageWatch.slnx`: усі тести проходять, кількість тестів зросла на нові, код виходу не 8.
+- [X] T006 Оновити `context/architecture.md`, розділ «Залежності»: замість «за бажання — тест архітектури: NetArchTest / ArchUnitNET» записати, що межі `Domain` ↛ `Application` і адаптерів між собою перевіряє `LayerBoundaryTests` (FR-006); звірити решту розділу зі спеком.
+- [X] T007 Виконати перевірку з `quickstart.md`: тимчасове порушення в `Domain` і між адаптерами валить відповідні тести; повернути `git restore src`, тимчасові правки не комітити (SC-001).
+- [X] T008 `dotnet build OutageWatch.slnx` без попереджень і `dotnet test --solution OutageWatch.slnx`: усі тести проходять, кількість тестів зросла на нові, код виходу не 8.
 
 ## Dependencies
 
