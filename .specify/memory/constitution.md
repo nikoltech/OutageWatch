@@ -1,50 +1,55 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# OutageWatch Constitution
+
+This constitution is an index. Each principle states its intent and points to the file that holds
+the rules; the rules live only there.
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Working Code, No Tolerated Violations
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+Code known not to work MUST NOT be written; a conflict between an instruction and a working build,
+tests or run is reported, not worked around. A rule deviation exists only with a recorded reason.
+Rules: `AGENTS.md`, `.claude/rules/dotnet/code.md`.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### II. Simplicity
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+Every solution MUST be the simplest one that serves the single purpose of the service, within the
+free-hosting and minimal-token limits. Rules: `context/project-overview.md` (section «Обмеження»).
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### III. Privacy and Secrets
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+Secrets and private data MUST NOT appear in the repository, logs, artifacts or messages.
+Rules: `AGENTS.md`, `context/privacy.md`.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### IV. Code and Composition
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+C# code, service composition, builds and comments MUST follow the project rules.
+Rules: `.claude/rules/dotnet/code.md`, `.claude/rules/dotnet/composition.md`,
+`.claude/rules/dotnet/build.md`, `.claude/rules/comments.md`.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+### V. Tests
+
+Tests MUST be deterministic and offline, except the explicit live checks the spec asks for.
+Rules: `.claude/rules/dotnet/tests.md`.
+
+## Constraints
+
+Stack, hosting limits and architecture are defined in `context/project-overview.md`,
+`context/architecture.md` and the decisions in `docs/adr/index.md`.
+
+## Development Workflow
+
+Work happens on a branch, the owner merges PRs, and each piece of work starts only after the
+owner's explicit go-ahead. Rules: `AGENTS.md`, `context/process/workflow.md`,
+`.claude/rules/commit-messages.md`, `.claude/rules/ci.md`.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+- A referenced source file wins over this constitution; on conflict, fix the constitution.
+- Amend it only when a principle or a source file is added, removed or renamed; never copy rules
+  into it.
+- Versioning follows semver: MAJOR for a removed or redefined principle, MINOR for an added
+  principle or section, PATCH for wording.
+- Plans and reviews check compliance through the referenced files.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-12-21 | **Last Amended**: 2026-12-21
