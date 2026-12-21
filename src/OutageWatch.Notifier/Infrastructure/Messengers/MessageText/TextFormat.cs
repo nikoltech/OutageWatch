@@ -24,6 +24,8 @@ internal static class TextFormat
 
     public static string Queues(IEnumerable<QueueId> queues) => string.Join(", ", queues.Select(Queue));
 
+    public static string Span(Interval interval) => $"{Time(interval.Start)} – {Time(interval.End)}";
+
     public static string Duration(TimeSpan duration)
     {
         var hours = (int)duration.TotalHours;

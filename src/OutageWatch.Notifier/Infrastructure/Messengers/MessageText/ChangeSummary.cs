@@ -17,7 +17,7 @@ internal static class ChangeSummary
 
         foreach (var change in changes)
         {
-            var queue = QueueOf(change);
+            var queue = (change as QueueScheduleChange)?.Queue;
 
             if (queue is not null && !shownQueues.ContainsKey(queue))
             {
@@ -38,26 +38,15 @@ internal static class ChangeSummary
         return lines;
     }
 
-    public static string Span(Interval interval) => $"{TextFormat.Time(interval.Start)} – {TextFormat.Time(interval.End)}";
-
-    public static QueueId? QueueOf(ScheduleChange change) => change switch
-    {
-        DayPublished published => published.Queue,
-        DayWithdrawn withdrawn => withdrawn.Queue,
-        OutageAdded added => added.Queue,
-        OutageRemoved removed => removed.Queue,
-        OutageChanged changed => changed.Queue,
-        _ => null,
-    };
-
     private static string? Describe(ScheduleChange change, QueueSchedule? queue, Moment moment) => change switch
     {
         OutageChanged changed => $"{moment.DayWord(changed.Date)}: {ChangedOutage(changed)}",
-        OutageAdded added => $"{moment.DayWord(added.Date)}: нове відключення {Span(added.Interval)}",
-        OutageRemoved removed => $"{moment.DayWord(removed.Date)}: скасовано {Span(removed.Interval)}",
+        OutageAdded added => $"{moment.DayWord(added.Date)}: нове відключення {TextFormat.Span(added.Interval)}",
+        OutageRemoved removed => $"{moment.DayWord(removed.Date)}: скасовано {TextFormat.Span(removed.Interval)}",
         DayPublished published => $"{moment.DayWord(published.Date)} опубліковано: {Outages(queue!, published.Date)}",
         DayWithdrawn withdrawn => $"{moment.DayWord(withdrawn.Date)}: графік знято",
-        _ => null,
+        QueueAdded or QueueRemoved or AddressOutageChanged => null,
+        _ => throw new ArgumentOutOfRangeException(nameof(change), $"The change kind {change.GetType().Name} is not known."),
     };
 
     private static string ChangedOutage(OutageChanged change)
@@ -70,7 +59,7 @@ internal static class ChangeSummary
         if (previous.End == current.End)
             return $"відключення з {TextFormat.Time(current.Start)} замість {TextFormat.Time(previous.Start)}";
 
-        return $"відключення {Span(current)} замість {Span(previous)}";
+        return $"відключення {TextFormat.Span(current)} замість {TextFormat.Span(previous)}";
     }
 
     private static string Outages(QueueSchedule queue, DateOnly date)
@@ -78,7 +67,7 @@ internal static class ChangeSummary
         var day = queue.Today.Date == date ? queue.Today : queue.Tomorrow;
         var outages = day?.Intervals
             .Where(interval => interval.State == PowerState.Off)
-            .Select(Span)
+            .Select(TextFormat.Span)
             .ToArray() ?? [];
 
         return outages.Length == 0 ? "без відключень" : $"відключення {string.Join(", ", outages)}";
