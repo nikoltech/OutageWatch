@@ -4,7 +4,7 @@ Never write code known not to work: if a spec, rule or instruction would break t
 
 Work on a branch; the owner merges PRs.
 
-Talk to the owner briefly, one decision at a time, and name what was deliberately skipped or simplified, so they can ask for more. A question or remark gets an answer and a proposal; edits only after explicit consent.
+Talk to the owner briefly, one decision at a time, and name what was deliberately skipped or simplified, so they can ask for more. A question or remark gets an answer and a proposal. Before starting any work, ask for a separate, explicit go-ahead to start it.
 
 Secrets stay in the secret store or a local `.env`; never in the repo, logs, artifacts or messages. What else is private: `project-overview.md`.
 
@@ -17,6 +17,7 @@ Always read @context/project-overview.md
 Read before the named action:
 
 - `specs/<branch>/` — Spec Kit artifacts of the current feature branch (`spec.md`, `plan.md`, `tasks.md`); on `main`, ask which one.
+- `.specify/bugs/<slug>/` — bug extension reports of the current `fix/<slug>` branch.
 - `context/process/spec.md` — before writing or changing a spec (`specify`, `clarify`).
 - `context/process/workflow.md` — before starting a feature, after each Spec Kit step, before closing a feature, or reviewing.
 - `context/process/manual-steps.md` — before a step that needs a human's action or consent.
