@@ -51,6 +51,17 @@ public class MessageTextBuilderServiceTests
     public void Build_UnknownNotification_Throws() =>
         Assert.Throws<ArgumentOutOfRangeException>(() => Build(new UnknownNotification(CheckedAt)));
 
+    [Fact]
+    public void Build_UnknownNotification_MessageNamesOnlyTheKind()
+    {
+        var notification = new UnknownNotification(CheckedAt);
+
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => Build(notification));
+
+        Assert.Contains(nameof(UnknownNotification), exception.Message);
+        Assert.DoesNotContain(notification.ToString(), exception.Message);
+    }
+
     private static string Build(Notification notification) => MessageTextRender.Plain(MessageTextBuilder.Build(notification, Zones.Kyiv));
 
     private sealed record UnknownNotification(DateTimeOffset CheckedAt) : Notification(CheckedAt);
