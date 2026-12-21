@@ -30,21 +30,15 @@ internal static class ScheduleText
     {
         var shown = snapshot.Queues.Take(ShownQueues).ToArray();
         var summary = withChangeList ? ChangeSummary.Lines(shown, changes, moment) : [];
-        List<TextLine> main = [];
-        var inProgress = snapshot.AddressOutage is { } outage && moment.HasStarted(outage.Start) ? outage : null;
+        List<TextLine> main = [.. OutageRemark(snapshot.AddressOutage, moment)];
+        var withState = main.Count == 0;
 
-        if (inProgress is not null)
+        for (var index = 0; index < shown.Length; index++)
         {
-            main.AddRange(OutageText.Lines(inProgress, moment));
-            main.Add(TextLine.Blank);
-        }
-
-        foreach (var queue in shown)
-        {
-            if (queue != shown[0])
+            if (index > 0)
                 main.Add(TextLine.Blank);
 
-            main.AddRange(QueueLines(queue, changes, moment, withState: inProgress is null));
+            main.AddRange(QueueLines(shown[index], changes, moment, withState));
         }
 
         List<TextBlock> blocks = [];
@@ -63,6 +57,14 @@ internal static class ScheduleText
         blocks.Add(new TextBlock([.. TailLines(snapshot)]));
 
         return new StyledText(blocks);
+    }
+
+    private static IEnumerable<TextLine> OutageRemark(AddressOutage? outage, Moment moment)
+    {
+        if (outage is null || !OutageText.IsInProgress(outage, moment))
+            return [];
+
+        return [.. OutageText.Lines(outage, moment), TextLine.Blank];
     }
 
     private static IEnumerable<TextLine> TailLines(Snapshot snapshot)

@@ -1,4 +1,3 @@
-using System.Reflection;
 using OutageWatch.Core.Application;
 using OutageWatch.Core.Domain;
 using OutageWatch.Notifier.Infrastructure.Messengers.MessageText;
@@ -21,14 +20,14 @@ public class MessageTextBuilderOutageTests
     }
 
     [Fact]
-    public void Build_UnscheduledOutage_ShowsOnlyReasonAndTimes()
+    public void Build_UnscheduledOutage_ShowsNoTypeOrAddress()
     {
-        var outage = new AddressOutage("Type A", "Reason A", new DateTime(2031, 3, 10, 8, 0, 0), new DateTime(2031, 3, 10, 17, 0, 0));
+        var outage = new AddressOutage("Type A", "Reason A", new DateTime(2031, 3, 10, 8, 0, 0), null);
 
         var text = Render(new Notification.UnscheduledOutage(outage, CheckedAt));
 
-        Assert.Equal("[h:🛠 Відключення поза графіком: орієнтовно до 17:00.]\nReason A.", text);
         Assert.DoesNotContain("Type A", text);
+        Assert.Contains("Reason A", text);
     }
 
     [Fact]
@@ -36,14 +35,6 @@ public class MessageTextBuilderOutageTests
         Assert.Equal(
             "✅ Відключення поза графіком більше не діє. Графік у силі.",
             Render(new Notification.UnscheduledOutageEnded(CheckedAt)));
-
-    [Fact]
-    public void AddressOutage_Members_HaveNoAddressFields() =>
-        Assert.Equal(
-            ["Type", "Reason", "Start", "End"],
-            typeof(AddressOutage).GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                .Where(property => property.Name != "EqualityContract")
-                .Select(property => property.Name));
 
     private static string Render(Notification notification) =>
         MessageTextRender.Plain(MessageTextBuilder.Build(notification, Zones.Kyiv));

@@ -82,7 +82,7 @@ internal sealed class CheckScheduleUseCase(
         }
 
         var changes = SnapshotDiff.Compare(previous, current);
-        var outageChange = changes.OfType<AddressOutageChanged>().SingleOrDefault();
+        var outageChange = changes.OfType<AddressOutageChanged>().FirstOrDefault();
         var scheduleChanges = changes.Where(change => change is not AddressOutageChanged).ToList();
         List<Notification> notifications = [];
 

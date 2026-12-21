@@ -7,9 +7,14 @@ internal static class OutageText
 {
     private const string Prefix = "🛠 Відключення поза графіком: ";
 
+    /// <summary>IsInProgress tells whether the outage has started; its end is not considered.</summary>
+    public static bool IsInProgress(AddressOutage outage, Moment moment) => moment.IsAtOrAfter(outage.Start);
+
+    public static StyledText Message(AddressOutage outage, Moment moment) => new([new TextBlock(Lines(outage, moment))]);
+
     public static IReadOnlyList<TextLine> Lines(AddressOutage outage, Moment moment)
     {
-        var timing = moment.HasStarted(outage.Start) ? Started(outage, moment) : Planned(outage);
+        var timing = IsInProgress(outage, moment) ? InProgressTiming(outage, moment) : UpcomingTiming(outage);
         List<TextLine> lines = [TextLine.Of($"{Prefix}{timing}", SpanRole.Heading)];
 
         if (!string.IsNullOrWhiteSpace(outage.Reason))
@@ -18,11 +23,11 @@ internal static class OutageText
         return lines;
     }
 
-    private static string Started(AddressOutage outage, Moment moment) => outage.End is { } end
+    private static string InProgressTiming(AddressOutage outage, Moment moment) => outage.End is { } end
         ? $"орієнтовно {Until(end, moment.Date)}."
         : "час не уточнено.";
 
-    private static string Planned(AddressOutage outage)
+    private static string UpcomingTiming(AddressOutage outage)
     {
         var startDay = DateOnly.FromDateTime(outage.Start);
         var from = $"з {TextFormat.Time(outage.Start)}, {TextFormat.Date(startDay)}";

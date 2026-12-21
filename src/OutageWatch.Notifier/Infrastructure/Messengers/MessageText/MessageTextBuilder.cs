@@ -9,8 +9,7 @@ internal static class MessageTextBuilder
     {
         Notification.CurrentSchedule current => ScheduleText.Current(current.Snapshot, current.CheckedAt, zone),
         Notification.ScheduleChanged changed => ScheduleText.Changed(changed.Current, changed.Changes, changed.CheckedAt, zone),
-        Notification.UnscheduledOutage outage => new StyledText(
-            [new TextBlock(OutageText.Lines(outage.Outage, Moment.Of(outage.CheckedAt, zone)))]),
+        Notification.UnscheduledOutage outage => OutageText.Message(outage.Outage, Moment.Of(outage.CheckedAt, zone)),
         Notification.UnscheduledOutageEnded => StyledText.Single("✅ Відключення поза графіком більше не діє. Графік у силі."),
         Notification.QueuesChanged queues => StyledText.Single(
             $"🔀 Змінилися підчерги будинку: було {TextFormat.Queues(queues.Previous)} → стало {TextFormat.Queues(queues.Current)}"),

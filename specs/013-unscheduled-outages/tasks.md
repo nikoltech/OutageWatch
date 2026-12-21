@@ -94,3 +94,7 @@ US2:       T009 ‖ T005→T010 (різні файли)
 ## Свідомо поза межами
 
 Нагадування в момент початку, кнопки інших месенджерів, нове сховище — `plan.md`, «Свідомі спрощення».
+
+## Phase 6: Convergence
+
+- [X] T019 Оновити Explicit-тест `Tests/Infrastructure/Messengers/Telegram/TelegramNotifierLiveTests.cs`: прибрати `AddressOutageChanged` зі змін `ScheduleChanged` (такого запису графік більше не отримує, FR-008) і додати надсилання `Notification.UnscheduledOutage` та `UnscheduledOutageEnded` для живої перевірки розмітки per FR-008 (partial)

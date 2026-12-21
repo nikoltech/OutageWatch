@@ -22,6 +22,8 @@ public class MessageTextBuilderScheduleTests
     private static readonly DaySchedule TomorrowMorningOutage = Schedules.DayOff(Schedules.SecondDay, 8, 9);
 
     private static readonly Interval Afternoon = Schedules.Off(15.5, 18);
+    private static readonly DateTimeOffset Afternoon40 = LocalAt(15, 40);
+    private const string Remark = "[h:🛠 Відключення поза графіком: час не уточнено.]\nReason A.";
 
     [Fact]
     public void Build_CurrentScheduleOneQueue_StartsWithTheQueueHeadingWithItsState()
@@ -352,10 +354,10 @@ public class MessageTextBuilderScheduleTests
     {
         var snapshot = Schedules.SnapshotOf(AfternoonOutage, addressOutage: Schedules.Outage);
 
-        var text = Build(Current(snapshot, LocalAt(15, 40)));
+        var text = Build(Current(snapshot, Afternoon40));
 
         Assert.StartsWith(
-            "[h:🛠 Відключення поза графіком: час не уточнено.]\nReason A.\n\n[h:Підчерга 9.9]\n\n[h:Сьогодні], 10 березня\n",
+            Remark + "\n\n[h:Підчерга 9.9]\n\n[h:Сьогодні], 10 березня\n",
             text);
     }
 
@@ -365,9 +367,9 @@ public class MessageTextBuilderScheduleTests
         var snapshot = Schedules.SnapshotOf(AfternoonOutage, addressOutage: Schedules.Outage);
         var change = new OutageAdded(Schedules.Queue, Schedules.FirstDay, Afternoon);
 
-        var text = Build(Changed(snapshot, [change], LocalAt(15, 40)));
+        var text = Build(Changed(snapshot, [change], Afternoon40));
 
-        Assert.StartsWith("[h:🛠 Відключення поза графіком: час не уточнено.]\nReason A.\n\n[h:Підчерга 9.9]\n", text);
+        Assert.StartsWith(Remark + "\n\n[h:Підчерга 9.9]\n", text);
         Assert.Single(text.Split('\n'), line => line.Contains("Reason A"));
         Assert.DoesNotContain("Відключення за адресою", text);
     }
@@ -377,7 +379,7 @@ public class MessageTextBuilderScheduleTests
     {
         var snapshot = TwoQueues() with { AddressOutage = Schedules.Outage };
 
-        var text = Build(Current(snapshot, LocalAt(15, 40)));
+        var text = Build(Current(snapshot, Afternoon40));
 
         Assert.Single(text.Split('\n'), line => line.Contains("Відключення поза графіком"));
         Assert.Contains("[h:Підчерга 9.9]", text);
@@ -390,7 +392,7 @@ public class MessageTextBuilderScheduleTests
         var later = Schedules.Outage with { Start = new DateTime(2031, 3, 10, 18, 0, 0) };
         var snapshot = Schedules.SnapshotOf(AfternoonOutage, addressOutage: later);
 
-        var text = Build(Current(snapshot, LocalAt(15, 40)));
+        var text = Build(Current(snapshot, Afternoon40));
 
         Assert.StartsWith("[h:Підчерга 9.9 · 🔴 світла немає до 18:00]\n", text);
         Assert.DoesNotContain("Reason A", text);
@@ -399,7 +401,7 @@ public class MessageTextBuilderScheduleTests
     [Fact]
     public void Build_NoOutage_HasNoRemark()
     {
-        var text = Build(Current(Schedules.SnapshotOf(AfternoonOutage), LocalAt(15, 40)));
+        var text = Build(Current(Schedules.SnapshotOf(AfternoonOutage), Afternoon40));
 
         Assert.DoesNotContain("Відключення поза графіком", text);
         Assert.EndsWith("Завтра — ще не опублікований.\n\n[m:ДТЕК Одеса, оновлено 10 березня о 12:00]", text);
@@ -410,7 +412,7 @@ public class MessageTextBuilderScheduleTests
     {
         var change = new AddressOutageChanged(null, Schedules.Outage);
 
-        var text = Build(Changed(Schedules.SnapshotOf(AfternoonOutage), [change], LocalAt(15, 40)));
+        var text = Build(Changed(Schedules.SnapshotOf(AfternoonOutage), [change], Afternoon40));
 
         Assert.DoesNotContain("Відключення за адресою", text);
         Assert.DoesNotContain("┃", text);
