@@ -17,6 +17,11 @@ public abstract record Notification(DateTimeOffset CheckedAt)
         IReadOnlyList<QueueId> Current,
         DateTimeOffset CheckedAt) : Notification(CheckedAt);
 
+    /// <summary>UnscheduledOutage announces an address outage that appeared or changed.</summary>
+    public sealed record UnscheduledOutage(AddressOutage Outage, DateTimeOffset CheckedAt) : Notification(CheckedAt);
+
+    public sealed record UnscheduledOutageEnded(DateTimeOffset CheckedAt) : Notification(CheckedAt);
+
     /// <summary>SourceUnavailable announces a failure streak; Failure is any result but Ok.</summary>
     public sealed record SourceUnavailable(
         SourceResult Failure,

@@ -31,21 +31,20 @@ internal static class ScheduleText
         var shown = snapshot.Queues.Take(ShownQueues).ToArray();
         var summary = withChangeList ? ChangeSummary.Lines(shown, changes, moment) : [];
         List<TextLine> main = [];
+        var inProgress = snapshot.AddressOutage is { } outage && moment.HasStarted(outage.Start) ? outage : null;
+
+        if (inProgress is not null)
+        {
+            main.AddRange(OutageText.Lines(inProgress, moment));
+            main.Add(TextLine.Blank);
+        }
 
         foreach (var queue in shown)
         {
-            if (main.Count > 0)
+            if (queue != shown[0])
                 main.Add(TextLine.Blank);
 
-            main.AddRange(QueueLines(queue, changes, moment));
-        }
-
-        var address = AddressLines(snapshot.AddressOutage);
-
-        if (address.Count > 0)
-        {
-            main.Add(TextLine.Blank);
-            main.AddRange(address);
+            main.AddRange(QueueLines(queue, changes, moment, withState: inProgress is null));
         }
 
         List<TextBlock> blocks = [];
@@ -76,24 +75,15 @@ internal static class ScheduleText
         yield return TextLine.Of($"ДТЕК Одеса, оновлено {TextFormat.Date(snapshot.UpdatedAt)} о {TextFormat.Time(snapshot.UpdatedAt)}", SpanRole.Muted);
     }
 
-    private static IReadOnlyList<TextLine> AddressLines(AddressOutage? outage)
-    {
-        if (outage is null)
-            return [];
-
-        var until = outage.End is { } end ? $"{Separator}до {TextFormat.Time(end)} {TextFormat.Date(end)}" : "";
-
-        return [TextLine.Of($"{outage.Reason}{until}")];
-    }
-
     private static IEnumerable<TextLine> QueueLines(
         QueueSchedule queue,
         IReadOnlyList<ScheduleChange> changes,
-        Moment moment)
+        Moment moment,
+        bool withState)
     {
         var queueChanges = changes.Where(change => ChangeSummary.QueueOf(change) == queue.Queue).ToArray();
         var name = $"Підчерга {TextFormat.Queue(queue.Queue)}";
-        var heading = StateNow(queue, moment) is { } state ? $"{name}{Separator}{Marker(state.Power)} {Sentence(state).ToLowerInvariant()}" : name;
+        var heading = withState && StateNow(queue, moment) is { } state ? $"{name}{Separator}{Marker(state.Power)} {Sentence(state).ToLowerInvariant()}" : name;
 
         yield return TextLine.Of(heading, SpanRole.Heading);
 

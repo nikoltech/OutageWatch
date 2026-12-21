@@ -20,10 +20,19 @@ public static class SnapshotDiff
         foreach (var queue in current.Queues.Where(queue => previousQueues.ContainsKey(queue.Queue)))
             changes.AddRange(QueueChanges(previousQueues[queue.Queue], queue));
 
-        if (previous.AddressOutage != current.AddressOutage)
+        if (AddressOutageDiffers(previous.AddressOutage, current.AddressOutage))
             changes.Add(new AddressOutageChanged(previous.AddressOutage, current.AddressOutage));
 
         return changes;
+    }
+
+    // Type is a DTEK code the reader never sees, so changing it alone is not a change
+    private static bool AddressOutageDiffers(AddressOutage? previous, AddressOutage? current)
+    {
+        if (previous is null || current is null)
+            return previous != current;
+
+        return previous.Reason != current.Reason || previous.Start != current.Start || previous.End != current.End;
     }
 
     private static IEnumerable<ScheduleChange> QueueChanges(QueueSchedule previous, QueueSchedule current)

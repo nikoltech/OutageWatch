@@ -108,6 +108,148 @@ public class CheckScheduleUseCaseTests
         Assert.Equal(new CheckState(Current, null, false), Assert.Single(store.Saved));
     }
 
+    [Fact]
+    public async Task RunAsync_OutageAppears_SendsOnlyUnscheduledOutageAndSavesSnapshot()
+    {
+        var withOutage = SnapshotOf(DayOff(FirstDay, 1), addressOutage: Outage);
+        var store = new FakeStateStore(new CheckState(Current, null, false));
+
+        await RunAsync(new SourceResult.Ok(withOutage), store);
+
+        Assert.Equal([new Notification.UnscheduledOutage(Outage, Start)], notifier.Sent);
+        Assert.Equal(new CheckState(withOutage, null, false), Assert.Single(store.Saved));
+    }
+
+    [Fact]
+    public async Task RunAsync_OutageAppearsWithoutEnd_SendsItWithNoEnd()
+    {
+        var withOutage = SnapshotOf(DayOff(FirstDay, 1), addressOutage: Outage);
+        var store = new FakeStateStore(new CheckState(Current, null, false));
+
+        await RunAsync(new SourceResult.Ok(withOutage), store);
+
+        var sent = Assert.IsType<Notification.UnscheduledOutage>(Assert.Single(notifier.Sent));
+        Assert.Null(sent.Outage.End);
+    }
+
+    [Fact]
+    public async Task RunAsync_OutageUnchanged_SendsNothing()
+    {
+        var withOutage = SnapshotOf(DayOff(FirstDay, 1), addressOutage: Outage);
+        var store = new FakeStateStore(new CheckState(withOutage, null, false));
+
+        await RunAsync(new SourceResult.Ok(withOutage with { UpdatedAt = UpdatedAt.AddMinutes(5) }), store);
+
+        Assert.Empty(notifier.Sent);
+        Assert.Empty(store.Saved);
+    }
+
+    [Theory]
+    [InlineData("Reason B", null)]
+    [InlineData("Reason A", 17)]
+    public async Task RunAsync_OutageReasonOrEndChanges_SendsUnscheduledOutageAgain(string reason, int? endHour)
+    {
+        var withOutage = SnapshotOf(DayOff(FirstDay, 1), addressOutage: Outage);
+        var changed = Outage with { Reason = reason, End = endHour is { } hour ? new DateTime(2031, 3, 10, hour, 0, 0) : null };
+        var store = new FakeStateStore(new CheckState(withOutage, null, false));
+
+        await RunAsync(new SourceResult.Ok(withOutage with { AddressOutage = changed }), store);
+
+        Assert.Equal([new Notification.UnscheduledOutage(changed, Start)], notifier.Sent);
+    }
+
+    [Fact]
+    public async Task RunAsync_OutageOnlyTypeChanges_SendsNothing()
+    {
+        var withOutage = SnapshotOf(DayOff(FirstDay, 1), addressOutage: Outage);
+        var store = new FakeStateStore(new CheckState(withOutage, null, false));
+
+        await RunAsync(new SourceResult.Ok(withOutage with { AddressOutage = Outage with { Type = "Type B" } }), store);
+
+        Assert.Empty(notifier.Sent);
+    }
+
+    [Fact]
+    public async Task RunAsync_FirstRunWithOutage_SendsScheduleThenOutage()
+    {
+        var withOutage = SnapshotOf(DayOff(FirstDay, 1), addressOutage: Outage);
+
+        await RunAsync(new SourceResult.Ok(withOutage), new FakeStateStore());
+
+        Assert.Equal(
+            [new Notification.CurrentSchedule(withOutage, Start), new Notification.UnscheduledOutage(Outage, Start)],
+            notifier.Sent);
+    }
+
+    [Fact]
+    public async Task RunAsync_ScheduleChangesDuringOutage_SendsScheduleChangedWithoutTheOutageChange()
+    {
+        var before = SnapshotOf(DayOff(FirstDay, 1), addressOutage: Outage);
+        var after = SnapshotOf(DayOff(FirstDay, 2), addressOutage: Outage);
+        var store = new FakeStateStore(new CheckState(before, null, false));
+
+        await RunAsync(new SourceResult.Ok(after), store);
+
+        var sent = Assert.IsType<Notification.ScheduleChanged>(Assert.Single(notifier.Sent));
+        Assert.Equal(SnapshotDiff.Compare(Current, Changed), sent.Changes);
+    }
+
+    [Fact]
+    public async Task RunAsync_OutageAndScheduleChangeTogether_SendsOutageBeforeSchedule()
+    {
+        var after = SnapshotOf(DayOff(FirstDay, 2), addressOutage: Outage);
+        var store = new FakeStateStore(new CheckState(Current, null, false));
+
+        await RunAsync(new SourceResult.Ok(after), store);
+
+        Assert.Equal(
+            [typeof(Notification.UnscheduledOutage), typeof(Notification.ScheduleChanged)],
+            notifier.Sent.Select(sent => sent.GetType()));
+    }
+
+    [Fact]
+    public async Task RunAsync_OutageSendFails_KeepsStateAndSendsAgainNextRun()
+    {
+        var withOutage = SnapshotOf(DayOff(FirstDay, 1), addressOutage: Outage);
+        var store = new FakeStateStore(new CheckState(Current, null, false));
+        notifier.FailOn = 1;
+
+        await RunAsync(new SourceResult.Ok(withOutage), store);
+
+        Assert.Empty(store.Saved);
+
+        notifier.FailOn = 0;
+        await RunAsync(new SourceResult.Ok(withOutage), store);
+
+        Assert.Equal(2, notifier.Sent.Count);
+        Assert.All(notifier.Sent, sent => Assert.IsType<Notification.UnscheduledOutage>(sent));
+    }
+
+    [Fact]
+    public async Task RunAsync_OutageDisappears_SendsEndedOnceThenNothing()
+    {
+        var withOutage = SnapshotOf(DayOff(FirstDay, 1), addressOutage: Outage);
+        var store = new FakeStateStore(new CheckState(withOutage, null, false));
+
+        await RunAsync(new SourceResult.Ok(Current), store);
+        var afterFirst = notifier.Sent.Count;
+        await RunAsync(new SourceResult.Ok(Current), store);
+
+        Assert.Equal([new Notification.UnscheduledOutageEnded(Start)], notifier.Sent);
+        Assert.Equal(1, afterFirst);
+    }
+
+    [Fact]
+    public async Task RunAsync_SourceFailsDuringOutage_IsNotTheEndOfTheOutage()
+    {
+        var withOutage = SnapshotOf(DayOff(FirstDay, 1), addressOutage: Outage);
+        var store = new FakeStateStore(new CheckState(withOutage, null, false));
+
+        await RunAsync(Unavailable, store);
+
+        Assert.DoesNotContain(notifier.Sent, sent => sent is Notification.UnscheduledOutageEnded);
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
