@@ -23,15 +23,15 @@
 **Independent Test**: ручна перевірка з `quickstart.md` (кроки 1–4).
 
 - [ ] T002 [US1] Після T001, файли `Text/ChangeSummary.cs` і `Text/ScheduleText.cs` (разом: без `QueueOf` `ScheduleText` не збирається). У `ChangeSummary`: прибрати `QueueOf`; у `Lines` підчергу брати через `change is QueueScheduleChange`; у `Describe` замінити `_ => null` на явну гілку `QueueAdded or QueueRemoved or AddressOutageChanged => null` і `_ => throw new ArgumentOutOfRangeException(nameof(change), change, "...")` у стилі `MessageTextBuilder.Build` (`research.md`, рішення 2). У `ScheduleText.QueueLines` — фільтр змін підчерги через `QueueScheduleChange`. Порядок рядків і текст — без змін (C1, C3)
-- [ ] T003 [P] [US1] Після T001, новий `Tests/Architecture/ChangeWordingTests.cs`: тест `Lines_EveryChangeKind_IsWordedOrSkipped` знаходить усі неабстрактні публічні нащадки `ScheduleChange` у збірці Core, для кожного бере зразок із приватної фабрики (switch по типу; невідомий тип — провал з назвою типу й підказкою додати зразок і формулювання) і подає його в `ChangeSummary.Lines` зі знімком, де підчерга зразка показана; тест падає, якщо `Lines` кидає (`research.md`, рішення 3). Дані — з `Tests/TestSupport/` (`Schedules` тощо). Docstring тесту: що зламається без нього (новий вид тихо зникне зі списку «Що змінилося»). Проходить і до, і після T002
+- [ ] T003 [P] [US1] Після T001, новий `Tests/Architecture/ChangeWordingTests.cs`: тест `Lines_EveryChangeKind_IsWordedOrSkipped` знаходить усі неабстрактні публічні нащадки `ScheduleChange` у збірці Core, для кожного бере зразок із приватної фабрики (switch по типу; невідомий тип — провал з назвою типу й підказкою додати зразок і формулювання) і подає його в `ChangeSummary.Lines` зі знімком, де підчерга зразка показана; тест падає, якщо `Lines` кидає, і повідомлення провалу містить назву типу (SC-003; `research.md`, рішення 3). Дані — з `Tests/TestSupport/` (`Schedules` тощо). Docstring тесту: що зламається без нього (новий вид тихо зникне зі списку «Що змінилося»). Проходить і до, і після T002
 
 **Checkpoint**: захист працює (FR-001, FR-002).
 
 ## Phase 3: User Story 3 — формат проміжку в одному місці (P2)
 
-**Goal**: `ScheduleText` не залежить від `ChangeSummary`.
+**Goal**: `ScheduleText` бере з `ChangeSummary` лише рядки списку (`Lines`), а формат проміжку — з `TextFormat`.
 
-**Independent Test**: `ScheduleText.cs` не згадує `ChangeSummary`; тексти незмінні.
+**Independent Test**: у `ScheduleText.cs` єдине звернення до `ChangeSummary` — виклик `Lines`; `ChangeSummary.Span` більше не існує; тексти незмінні.
 
 - [ ] T004 [US3] Після T002 (ті самі файли): перенести `Span(Interval)` з `Text/ChangeSummary.cs` у `Text/TextFormat.cs` як `TextFormat.Span`; оновити виклики в `ChangeSummary.cs` і `ScheduleText.cs` (`research.md`, рішення 4; FR-003)
 

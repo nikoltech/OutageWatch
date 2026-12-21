@@ -78,7 +78,7 @@ tests/OutageWatch.Tests/Architecture/
 
 1. **Домен** (`ScheduleChange.cs`) — спершу, сам. Збирається без змін в інших місцях: властивість `Queue` лишається на тих самих видах.
 2. Після кроку 1, **паралельно**:
-   - **2a. MessageText** (`TextFormat.cs`, `ChangeSummary.cs`, `ScheduleText.cs`) — один виконавець: три файли пов'язані викликами `Span` і `QueueOf`, розділення дало б кроки, що не збираються окремо.
+   - **2a. MessageText** (`TextFormat.cs`, `ChangeSummary.cs`, `ScheduleText.cs`) — один виконавець, послідовно: спершу підчерга й виняток (`ChangeSummary.cs`, `ScheduleText.cs` разом — без `QueueOf` `ScheduleText` не збирається), потім перенесення `Span`; паралелити їх не можна, бо файли ті самі.
    - **2b. Тест повноти** (`Architecture/ChangeWordingTests.cs`) — новий файл, звертається лише до `ChangeSummary.Lines` і доменних типів; проходить і до, і після 2a (до 2a невідомі види не кидають, але й невідомих немає).
 3. **Перевірка**: build, усі тести, ручна перевірка з `quickstart.md`.
 
