@@ -1,0 +1,29 @@
+# Research: Зміна графіка не зникає з повідомлення мовчки
+
+## Рішення 1. Підчерга — у спільній базі змін підчерги
+
+- **Decision**: у `ScheduleChange.cs` додати `public abstract record QueueChange(QueueId Queue) : ScheduleChange;`; `DayPublished`, `DayWithdrawn`, `OutageAdded`, `OutageRemoved`, `OutageChanged` наслідують її й передають `Queue` у базу: `DayPublished(QueueId Queue, DateOnly Date) : QueueChange(Queue)`.
+- **Rationale**: позиційний параметр, переданий у базу, не створює нової властивості; поля, порядок деконструкції, рівність і `ToString` за значеннями лишаються ті самі (C2, FR-005). Код повідомлень читає підчергу через `change is QueueChange { Queue: var queue }` — без зіставлення «вид → підчерга».
+- **Alternatives considered**: інтерфейс `IQueueChange` — те саме, але гірше читається в pattern matching і не дає спільної рівності; лишити `QueueOf` із винятком (варіант B з clarify) — відкинуто власником.
+
+## Рішення 2. Перелік видів «не показується» — гілка switch у `Describe`
+
+- **Decision**: `ChangeSummary.Describe` має явну гілку `QueueAdded or QueueRemoved or AddressOutageChanged => null` (Q1, Q2), а `_ => throw new ArgumentOutOfRangeException(...)` замість `_ => null`.
+- **Rationale**: позначка «не показується» живе там само, де формулювання, — одне місце для одного рішення (FR-002); стиль збігається з `MessageTextBuilder.Build`.
+- **Alternatives considered**: окремий `HashSet<Type>` пропущених видів — друге місце, яке треба тримати в лад зі switch; позначка в домені — відкинута в clarify.
+
+## Рішення 3. Тест повноти — перелік видів через рефлексію + зразок кожного
+
+- **Decision**: тест в `Architecture/` знаходить усі неабстрактні нащадки `ScheduleChange` у збірці Core; для кожного бере зразок із тестової фабрики (switch по типу, `_ => ` провал з назвою типу) і подає його в `ChangeSummary.Lines`. Тест падає, якщо для виду немає зразка (розробник додав вид) або `Lines` кидає (вид не сформульований і не позначений).
+- **Rationale**: рефлексія лише по публічних типах — не суперечить правилу про non-public members; зразок потрібен, бо `ChangeSummary` приймає екземпляр, а `GetUninitializedObject` дав би `null` у полях. Разом з рішенням 2 це A + B з clarify.
+- **Alternatives considered**: покладатися на наявні тести текстів — новий вид у них не з'явиться сам; згенерувати екземпляр рефлексією через конструктор — крихко для полів-records (`Interval`, `AddressOutage?`).
+
+## Рішення 4. `Span` переїжджає в `TextFormat`
+
+- **Decision**: `ChangeSummary.Span(Interval)` → `TextFormat.Span(Interval)`; виклики в `ChangeSummary` і `ScheduleText` переходять на нього.
+- **Rationale**: `TextFormat` — спільні формати тексту; після цього `ScheduleText` не залежить від `ChangeSummary` (разом з рішенням 1).
+- **Alternatives considered**: метод розширення на `Interval` у домені — домен не знає про формат тексту.
+
+## Паралельність
+
+Фіча мала: 3 продакшн-файли й 1 новий тестовий. Незалежно можна вести лише тест повноти (новий файл) паралельно зі змінами в `MessageText`, обидва — після зміни домену. Більше розбиття дало б конфлікти в тих самих файлах (`ChangeSummary.cs`, `ScheduleText.cs`).
